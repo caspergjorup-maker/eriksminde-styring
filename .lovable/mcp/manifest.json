@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -1352,6 +1352,339 @@
                 "draft",
                 "ready"
               ]
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_documents",
+        "title": "Søg i dokumentbiblioteket",
+        "description": "List dokumenter i dokumentbiblioteket med navn, kategori, noter og koblinger. Kan filtreres på tekst, kategori eller en koblet bygning/mark/kontakt.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "search": {
+              "description": "Tekst i navn eller noter.",
+              "type": "string",
+              "maxLength": 100
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "lease_contract",
+                "insurance",
+                "drawing",
+                "deed",
+                "invoice",
+                "receipt",
+                "certificate",
+                "permit",
+                "correspondence",
+                "other"
+              ]
+            },
+            "entity_type": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "building",
+                "building_unit",
+                "machine",
+                "field",
+                "parcel",
+                "land_lease",
+                "building_lease",
+                "hunting_lease",
+                "task",
+                "maintenance_task"
+              ]
+            },
+            "entity_id": {
+              "description": "Kun dokumenter koblet til denne post.",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "read_document",
+        "title": "Læs dokument",
+        "description": "Hent ét dokument med metadata og selve filens indhold: tekstfiler som tekst, PDF og billeder som fil. Indeholder også et downloadlink, der virker i 10 minutter.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Dokumentets UUID."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_document",
+        "title": "Opret dokument",
+        "description": "Læg et nyt dokument i dokumentbiblioteket, evt. med fil (som tekst eller base64) og koblinger til bygninger, marker, kontakter m.m. Returnerer det oprettede dokument.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "lease_contract",
+                "insurance",
+                "drawing",
+                "deed",
+                "invoice",
+                "receipt",
+                "certificate",
+                "permit",
+                "correspondence",
+                "other"
+              ]
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "upload_date": {
+              "description": "ÅÅÅÅ-MM-DD, standard i dag.",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "related_contact_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "file": {
+              "type": "object",
+              "properties": {
+                "filename": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "mime_type": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "content_text": {
+                  "description": "Filindhold som tekst (fx .md, .txt, .csv).",
+                  "type": "string",
+                  "maxLength": 2000000
+                },
+                "content_base64": {
+                  "description": "Filindhold som base64 (fx PDF).",
+                  "type": "string",
+                  "maxLength": 14000000
+                }
+              },
+              "required": [
+                "filename"
+              ]
+            },
+            "links": {
+              "description": "Knyt dokumentet til bygninger, marker, kontakter m.m.",
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entity_type": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "building",
+                      "building_unit",
+                      "machine",
+                      "field",
+                      "parcel",
+                      "land_lease",
+                      "building_lease",
+                      "hunting_lease",
+                      "task",
+                      "maintenance_task"
+                    ]
+                  },
+                  "entity_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ]
+              }
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_document",
+        "title": "Opdatér dokument",
+        "description": "Ret navn, kategori, dato, noter eller kontakt på et dokument og tilføj nye koblinger. Filen og eksisterende koblinger bevares. Returnerer det opdaterede dokument.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "lease_contract",
+                    "insurance",
+                    "drawing",
+                    "deed",
+                    "invoice",
+                    "receipt",
+                    "certificate",
+                    "permit",
+                    "correspondence",
+                    "other"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upload_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "related_contact_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "add_links": {
+              "description": "Knyt dokumentet til bygninger, marker, kontakter m.m.",
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entity_type": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "building",
+                      "building_unit",
+                      "machine",
+                      "field",
+                      "parcel",
+                      "land_lease",
+                      "building_lease",
+                      "hunting_lease",
+                      "task",
+                      "maintenance_task"
+                    ]
+                  },
+                  "entity_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "entity_type",
+                  "entity_id"
+                ]
+              }
             }
           },
           "required": [

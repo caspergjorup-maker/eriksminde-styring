@@ -13,15 +13,19 @@ import updateContact from "./tools/update-contact";
 import recordStraw from "./tools/record-straw-sale";
 import createInvoice from "./tools/create-invoice-draft";
 import updateInvoiceDraft from "./tools/update-invoice-draft";
+import listDocuments from "./tools/list-documents";
+import readDocument from "./tools/read-document";
+import createDocument from "./tools/create-document";
+import updateDocument from "./tools/update-document";
 
 const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
 
 export default defineMcp({
   name: "eriksminde-farm-hub",
   title: "Eriksminde Farm Hub",
-  version: "0.2.0",
+  version: "0.3.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; søg, læs, opret og opdatér dokumenter i dokumentbiblioteket. Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
@@ -41,5 +45,9 @@ export default defineMcp({
     recordStraw,
     createInvoice,
     updateInvoiceDraft,
+    listDocuments,
+    readDocument,
+    createDocument,
+    updateDocument,
   ],
 });

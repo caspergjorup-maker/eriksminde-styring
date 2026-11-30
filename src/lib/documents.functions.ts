@@ -261,7 +261,7 @@ export const getUploadUrl = createServerFn({ method: "POST" })
     const ext = data.filename.split(".").pop() ?? "";
     const safeName = data.filename
       .toLowerCase()
-      .replace(/[^a-z0-9æøå_.-]/g, "_")
+      .replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").normalize("NFKD").replace(/[^a-z0-9_.-]/g, "_")
       .replace(/_+/g, "_");
     const path = `${context.userId}/${crypto.randomUUID()}/${safeName}`;
     const { data: signed, error } = await supabaseAdmin.storage

@@ -86,7 +86,7 @@ export const getMapBackgroundUploadUrl = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const safeName = data.filename
       .toLowerCase()
-      .replace(/[^a-z0-9æøå_.-]/g, "_")
+      .replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").normalize("NFKD").replace(/[^a-z0-9_.-]/g, "_")
       .replace(/_+/g, "_");
     const path = `map-backgrounds/${context.userId}/${crypto.randomUUID()}/${safeName}`;
     const { data: signed, error } = await supabaseAdmin.storage

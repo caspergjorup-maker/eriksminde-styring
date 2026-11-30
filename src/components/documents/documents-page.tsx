@@ -233,7 +233,8 @@ export function DocumentsPage() {
         headers: { "Content-Type": args.file.type },
       });
       if (!uploadRes.ok) {
-        throw new Error("Upload til lageret fejlede");
+        const detail = await uploadRes.text().catch(() => "");
+        throw new Error(`Upload til lageret fejlede (${uploadRes.status}) ${detail.slice(0, 200)}`);
       }
 
       return createDocumentFn({

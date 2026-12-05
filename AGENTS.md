@@ -1,5 +1,6 @@
 ## Budget calculations
 - Keep shared line and loan month eligibility in `src/lib/budget-math.ts` (`lineMonthly` and `loanMonthly`) and use it for annual totals, monthly results, liquidity, MCP overviews, and loan-dialog estimates so all views agree.
+- Annual results and budget-vs-actual per category live in `src/lib/annual-result.ts` (built on budget-math); actuals come from bank transactions with capital excluded, so the Årsresultat page never counts deposits as profit.
 - Budget monthly tables share one column definition, including reserved category and action columns, so months and totals align across all sections.
 
 ## Authentication

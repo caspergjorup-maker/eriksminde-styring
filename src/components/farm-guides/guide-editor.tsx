@@ -14,13 +14,13 @@ import { GUIDE_CATEGORIES, guideMetadataSchema, validateGuideFile, type GuideMet
 
 type Library = Awaited<ReturnType<typeof listFarmGuides>>;
 export type Guide = Library['guides'][number];
-export function GuideEditor({ guide, library, onClose, onSaved }: { guide: Guide | null; library: Library; onClose: () => void; onSaved: () => void }) {
+export function GuideEditor({ guide, library, onClose, onSaved, initialFile }: { guide: Guide | null; library: Library; onClose: () => void; onSaved: () => void; initialFile?: File }) {
   const [title, setTitle] = useState(guide?.title ?? '');
   const [category, setCategory] = useState<GuideMetadata['category']>((guide?.category as GuideMetadata['category']) ?? 'generelt');
   const [notes, setNotes] = useState(guide?.notes ?? '');
   const [tags, setTags] = useState(guide?.tags.join(', ') ?? '');
   const [entity, setEntity] = useState(guide?.building_id ? `building:${guide.building_id}` : guide?.machine_id ? `machine:${guide.machine_id}` : 'none');
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');

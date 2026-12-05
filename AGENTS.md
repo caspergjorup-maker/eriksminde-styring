@@ -20,3 +20,6 @@
 - Store guide metadata in `farm_guides` and media in the private `farm-guides` bucket; use member-scoped access and signed playback links so farm knowledge is not public.
 - Upload guide media directly from the browser with shared file validation, and keep AI processing opt-in rather than automatic to avoid unexpected usage.
 - Keep MCP guide tools read-only, returning saved instructions and short-lived media links through the existing caller-scoped client.
+
+## Mobile
+- `/mobil` is the phone-first page (full-screen, no sidebar; the `_authenticated` layout skips its chrome for `/mobil*`) and the installed home-screen app's start page via `public/manifest.webmanifest`; keep it manifest-only, no service worker, so previews never serve stale code.

@@ -18,6 +18,7 @@ import {
   LogOut,
   Wallet,
   BookOpen,
+  Smartphone,
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
@@ -35,6 +36,7 @@ const sections: Section[] = [
       { label: "Bygninger", to: "/bygninger", icon: Building2 },
       { label: "Maskiner", to: "/maskiner", icon: Tractor },
       { label: "Vidensbank", to: "/vidensbank", icon: BookOpen },
+      { label: "Mobilside", to: "/mobil", icon: Smartphone },
     ],
   },
   {

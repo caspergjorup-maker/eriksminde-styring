@@ -27,6 +27,7 @@ import { Route as AuthenticatedLandbrugsjordRouteImport } from './routes/_authen
 import { Route as AuthenticatedLeverandoererRouteImport } from './routes/_authenticated/leverandoerer'
 import { Route as AuthenticatedLikviditetRouteImport } from './routes/_authenticated/likviditet'
 import { Route as AuthenticatedMaskinerRouteImport } from './routes/_authenticated/maskiner'
+import { Route as AuthenticatedMobilRouteImport } from './routes/_authenticated/mobil'
 import { Route as AuthenticatedOekonomiRouteImport } from './routes/_authenticated/oekonomi'
 import { Route as AuthenticatedOpgaverRouteImport } from './routes/_authenticated/opgaver'
 import { Route as AuthenticatedOverblikRouteImport } from './routes/_authenticated/overblik'
@@ -129,6 +130,11 @@ const AuthenticatedMaskinerRoute = AuthenticatedMaskinerRouteImport.update({
   path: '/maskiner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMobilRoute = AuthenticatedMobilRouteImport.update({
+  id: '/mobil',
+  path: '/mobil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOekonomiRoute = AuthenticatedOekonomiRouteImport.update({
   id: '/oekonomi',
   path: '/oekonomi',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/likviditet': typeof AuthenticatedLikviditetRoute
   '/maskiner': typeof AuthenticatedMaskinerRoute
+  '/mobil': typeof AuthenticatedMobilRoute
   '/oekonomi': typeof AuthenticatedOekonomiRoute
   '/opgaver': typeof AuthenticatedOpgaverRoute
   '/overblik': typeof AuthenticatedOverblikRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/likviditet': typeof AuthenticatedLikviditetRoute
   '/maskiner': typeof AuthenticatedMaskinerRoute
+  '/mobil': typeof AuthenticatedMobilRoute
   '/oekonomi': typeof AuthenticatedOekonomiRoute
   '/opgaver': typeof AuthenticatedOpgaverRoute
   '/overblik': typeof AuthenticatedOverblikRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/_authenticated/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/_authenticated/likviditet': typeof AuthenticatedLikviditetRoute
   '/_authenticated/maskiner': typeof AuthenticatedMaskinerRoute
+  '/_authenticated/mobil': typeof AuthenticatedMobilRoute
   '/_authenticated/oekonomi': typeof AuthenticatedOekonomiRoute
   '/_authenticated/opgaver': typeof AuthenticatedOpgaverRoute
   '/_authenticated/overblik': typeof AuthenticatedOverblikRoute
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
     | '/leverandoerer'
     | '/likviditet'
     | '/maskiner'
+    | '/mobil'
     | '/oekonomi'
     | '/opgaver'
     | '/overblik'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/leverandoerer'
     | '/likviditet'
     | '/maskiner'
+    | '/mobil'
     | '/oekonomi'
     | '/opgaver'
     | '/overblik'
@@ -329,6 +340,7 @@ export interface FileRouteTypes {
     | '/_authenticated/leverandoerer'
     | '/_authenticated/likviditet'
     | '/_authenticated/maskiner'
+    | '/_authenticated/mobil'
     | '/_authenticated/oekonomi'
     | '/_authenticated/opgaver'
     | '/_authenticated/overblik'
@@ -477,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMaskinerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mobil': {
+      id: '/_authenticated/mobil'
+      path: '/mobil'
+      fullPath: '/mobil'
+      preLoaderRoute: typeof AuthenticatedMobilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/oekonomi': {
       id: '/_authenticated/oekonomi'
       path: '/oekonomi'
@@ -550,6 +569,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLeverandoererRoute: typeof AuthenticatedLeverandoererRoute
   AuthenticatedLikviditetRoute: typeof AuthenticatedLikviditetRoute
   AuthenticatedMaskinerRoute: typeof AuthenticatedMaskinerRoute
+  AuthenticatedMobilRoute: typeof AuthenticatedMobilRoute
   AuthenticatedOekonomiRoute: typeof AuthenticatedOekonomiRoute
   AuthenticatedOpgaverRoute: typeof AuthenticatedOpgaverRoute
   AuthenticatedOverblikRoute: typeof AuthenticatedOverblikRoute
@@ -572,6 +592,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLeverandoererRoute: AuthenticatedLeverandoererRoute,
   AuthenticatedLikviditetRoute: AuthenticatedLikviditetRoute,
   AuthenticatedMaskinerRoute: AuthenticatedMaskinerRoute,
+  AuthenticatedMobilRoute: AuthenticatedMobilRoute,
   AuthenticatedOekonomiRoute: AuthenticatedOekonomiRoute,
   AuthenticatedOpgaverRoute: AuthenticatedOpgaverRoute,
   AuthenticatedOverblikRoute: AuthenticatedOverblikRoute,

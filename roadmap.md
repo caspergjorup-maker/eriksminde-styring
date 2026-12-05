@@ -1,5 +1,5 @@
 # Vidensbank
-- [ ] Privat foto/video med metadata, tilknytning og redigering
-- [ ] Mobilvenlig upload, søgning og afspilning
-- [ ] Læseadgang via eksisterende MCP
-- [ ] Tests, browserkontrol og commit
+- [x] Privat foto/video med metadata, tilknytning og redigering
+- [x] Mobilvenlig upload, søgning og afspilning
+- [x] Læseadgang via eksisterende MCP
+- [x] Tests, browserkontrol og commit

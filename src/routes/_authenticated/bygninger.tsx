@@ -6,6 +6,14 @@ import { BygningerPage } from "@/components/pages/bygninger-tab";
 import { BygningsplanPage } from "@/components/pages/bygningsplan-tab";
 
 export const Route = createFileRoute("/_authenticated/bygninger")({
+  head: () => ({ meta: [
+    { title: "Bygninger — Eriksminde" },
+    { name: "description", content: "Bygninger, lejemål og bygningsplan på Eriksminde." },
+    { property: "og:title", content: "Bygninger — Eriksminde" },
+    { property: "og:description", content: "Bygninger, lejemål og bygningsplan på Eriksminde." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(buildingsMapQuery),

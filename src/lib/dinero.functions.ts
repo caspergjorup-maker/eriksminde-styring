@@ -147,7 +147,6 @@ export const createInvoiceDraft = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("invoices").insert({
       ...data,
       vat_amount: vat,
-      total_amount: data.amount_excl_vat + vat,
       status: "draft",
     });
     if (error) throw new Error(error.message);

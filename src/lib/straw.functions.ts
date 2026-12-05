@@ -68,7 +68,6 @@ function normMovement(input: z.infer<typeof movementInput>) {
     direction: input.direction,
     contact_id: input.contact_id ?? null,
     unit_price: input.unit_price,
-    total_amount: input.quantity * input.unit_price,
     movement_date: input.movement_date || null,
     notes: input.notes || null,
   };

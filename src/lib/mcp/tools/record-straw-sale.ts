@@ -28,7 +28,6 @@ export default defineTool({
         quantity: i.quantity,
         direction: i.direction,
         unit_price: i.unit_price,
-        total_amount: i.quantity * i.unit_price,
         contact_id: i.contact_id ?? null,
         movement_date: i.movement_date ?? new Date().toISOString().slice(0, 10),
         notes: i.notes ?? null,

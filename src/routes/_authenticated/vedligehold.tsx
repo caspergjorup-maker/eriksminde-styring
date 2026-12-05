@@ -54,6 +54,14 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/vedligehold")({
+  head: () => ({ meta: [
+    { title: "Vedligehold — Eriksminde" },
+    { name: "description", content: "Vedligehold af bygninger og maskiner på Eriksminde." },
+    { property: "og:title", content: "Vedligehold — Eriksminde" },
+    { property: "og:description", content: "Vedligehold af bygninger og maskiner på Eriksminde." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: VedligeholdPage,
 });
 

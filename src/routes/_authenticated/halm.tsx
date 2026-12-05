@@ -5,6 +5,14 @@ import { HalmSalgPage } from "@/components/pages/halm-salg-tab";
 import { HalmOekonomiPage } from "@/components/pages/halm-oekonomi-tab";
 
 export const Route = createFileRoute("/_authenticated/halm")({
+  head: () => ({ meta: [
+    { title: "Halm — Eriksminde" },
+    { name: "description", content: "Eriksmindes halmlager, salg og økonomi." },
+    { property: "og:title", content: "Halm — Eriksminde" },
+    { property: "og:description", content: "Eriksmindes halmlager, salg og økonomi." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: HalmTabsPage,
 });
 

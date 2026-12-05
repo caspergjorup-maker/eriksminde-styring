@@ -56,6 +56,14 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/maskiner")({
+  head: () => ({ meta: [
+    { title: "Maskiner — Eriksminde" },
+    { name: "description", content: "Eriksmindes maskiner, servicehistorik og udstyr." },
+    { property: "og:title", content: "Maskiner — Eriksminde" },
+    { property: "og:description", content: "Eriksmindes maskiner, servicehistorik og udstyr." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: MaskinerPage,
 });
 

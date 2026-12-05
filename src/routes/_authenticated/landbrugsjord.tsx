@@ -12,6 +12,14 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_authenticated/landbrugsjord")({
+  head: () => ({ meta: [
+    { title: "Landbrugsjord & Marker — Eriksminde" },
+    { name: "description", content: "Eriksmindes marker, officielle matrikler og forpagtninger." },
+    { property: "og:title", content: "Landbrugsjord & Marker — Eriksminde" },
+    { property: "og:description", content: "Eriksmindes marker, officielle matrikler og forpagtninger." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: LandbrugsjordTabsPage,
   validateSearch: (search) => searchSchema.parse(search),
 });

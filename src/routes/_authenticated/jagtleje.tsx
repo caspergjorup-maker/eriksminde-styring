@@ -51,6 +51,14 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/jagtleje")({
+  head: () => ({ meta: [
+    { title: "Jagtleje — Eriksminde" },
+    { name: "description", content: "Jagtaftaler og vildtregistrering på Eriksminde." },
+    { property: "og:title", content: "Jagtleje — Eriksminde" },
+    { property: "og:description", content: "Jagtaftaler og vildtregistrering på Eriksminde." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: JagtlejePage,
 });
 

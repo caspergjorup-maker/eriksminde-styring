@@ -50,6 +50,14 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/opgaver")({
+  head: () => ({ meta: [
+    { title: "Opgaver — Eriksminde" },
+    { name: "description", content: "Driftsopgaver og frister på Eriksminde." },
+    { property: "og:title", content: "Opgaver — Eriksminde" },
+    { property: "og:description", content: "Driftsopgaver og frister på Eriksminde." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: OpgaverPage,
 });
 

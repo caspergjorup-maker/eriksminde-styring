@@ -4,6 +4,14 @@ import { SkovOverblikPage } from "@/components/pages/skov-overblik-tab";
 import { HugstPage } from "@/components/pages/skov-hugst-tab";
 
 export const Route = createFileRoute("/_authenticated/skov")({
+  head: () => ({ meta: [
+    { title: "Skov & hugst — Eriksminde" },
+    { name: "description", content: "Skovparceller, hugst og aktiviteter på Eriksminde." },
+    { property: "og:title", content: "Skov & hugst — Eriksminde" },
+    { property: "og:description", content: "Skovparceller, hugst og aktiviteter på Eriksminde." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: SkovTabsPage,
 });
 

@@ -39,7 +39,6 @@ export default defineTool({
       throw new ToolError("Angiv mindst ét felt, der skal opdateres.");
     if (fields.amount_excl_vat !== undefined) {
       payload.vat_amount = 0;
-      payload.total_amount = fields.amount_excl_vat;
     }
     const { data, error } = await supabaseForUser(ctx)
       .from("invoices")

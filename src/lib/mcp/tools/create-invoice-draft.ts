@@ -26,7 +26,6 @@ export default defineTool({
         invoice_date: i.invoice_date ?? new Date().toISOString().slice(0, 10),
         amount_excl_vat: i.amount_excl_vat,
         vat_amount: 0,
-        total_amount: i.amount_excl_vat,
         status: "draft",
       })
       .select()

@@ -1697,7 +1697,7 @@
       {
         "name": "list_farm_guides",
         "title": "Søg i Vidensbanken",
-        "description": "Find gårdens vejledninger, instruktioner og tags, med kobling til bygning eller maskine. Videoer analyseres ikke automatisk.",
+        "description": "Find gårdens vejledninger, instruktioner og tags, med kobling til bygning eller maskine. Noter kan indeholde AI-transskription af videoer.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -1734,7 +1734,7 @@
       {
         "name": "read_farm_guide",
         "title": "Læs en gårdvejledning",
-        "description": "Læs en vejlednings instruktioner og metadata samt hent et privat link til foto eller video, gyldigt i 10 minutter. Returnerer ikke en automatisk transskription.",
+        "description": "Læs en vejlednings instruktioner og metadata samt hent et privat link til foto eller video, gyldigt i 10 minutter. Instruktionsteksten kan indeholde en AI-transskription, hvis brugeren har valgt det.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,

@@ -32,6 +32,7 @@ import { Route as AuthenticatedOpgaverRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedOverblikRouteImport } from './routes/_authenticated/overblik'
 import { Route as AuthenticatedSkovRouteImport } from './routes/_authenticated/skov'
 import { Route as AuthenticatedVedligeholdRouteImport } from './routes/_authenticated/vedligehold'
+import { Route as AuthenticatedVidensbankRouteImport } from './routes/_authenticated/vidensbank'
 import { Route as ApiMatrikelRouteImport } from './routes/api/matrikel'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 
@@ -154,6 +155,11 @@ const AuthenticatedVedligeholdRoute =
     path: '/vedligehold',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedVidensbankRoute = AuthenticatedVidensbankRouteImport.update({
+  id: '/vidensbank',
+  path: '/vidensbank',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiMatrikelRoute = ApiMatrikelRouteImport.update({
   id: '/api/matrikel',
   path: '/api/matrikel',
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/overblik': typeof AuthenticatedOverblikRoute
   '/skov': typeof AuthenticatedSkovRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
+  '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/overblik': typeof AuthenticatedOverblikRoute
   '/skov': typeof AuthenticatedSkovRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
+  '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/_authenticated/overblik': typeof AuthenticatedOverblikRoute
   '/_authenticated/skov': typeof AuthenticatedSkovRoute
   '/_authenticated/vedligehold': typeof AuthenticatedVedligeholdRoute
+  '/_authenticated/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/overblik'
     | '/skov'
     | '/vedligehold'
+    | '/vidensbank'
     | '/api/matrikel'
     | '/.lovable/oauth/consent'
   fileRoutesByTo: FileRoutesByTo
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/overblik'
     | '/skov'
     | '/vedligehold'
+    | '/vidensbank'
     | '/api/matrikel'
     | '/.lovable/oauth/consent'
   id:
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/_authenticated/overblik'
     | '/_authenticated/skov'
     | '/_authenticated/vedligehold'
+    | '/_authenticated/vidensbank'
     | '/api/matrikel'
     | '/.lovable/oauth/consent'
   fileRoutesById: FileRoutesById
@@ -500,6 +512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVedligeholdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vidensbank': {
+      id: '/_authenticated/vidensbank'
+      path: '/vidensbank'
+      fullPath: '/vidensbank'
+      preLoaderRoute: typeof AuthenticatedVidensbankRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/matrikel': {
       id: '/api/matrikel'
       path: '/api/matrikel'
@@ -536,6 +555,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOverblikRoute: typeof AuthenticatedOverblikRoute
   AuthenticatedSkovRoute: typeof AuthenticatedSkovRoute
   AuthenticatedVedligeholdRoute: typeof AuthenticatedVedligeholdRoute
+  AuthenticatedVidensbankRoute: typeof AuthenticatedVidensbankRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -557,6 +577,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOverblikRoute: AuthenticatedOverblikRoute,
   AuthenticatedSkovRoute: AuthenticatedSkovRoute,
   AuthenticatedVedligeholdRoute: AuthenticatedVedligeholdRoute,
+  AuthenticatedVidensbankRoute: AuthenticatedVidensbankRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

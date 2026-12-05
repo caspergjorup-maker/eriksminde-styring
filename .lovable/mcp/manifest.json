@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -1685,6 +1685,70 @@
                   "entity_id"
                 ]
               }
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_farm_guides",
+        "title": "Søg i Vidensbanken",
+        "description": "Find gårdens vejledninger, instruktioner og tags, med kobling til bygning eller maskine. Videoer analyseres ikke automatisk.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "generelt",
+                "maskine",
+                "bygning",
+                "forsyning",
+                "mark"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "read_farm_guide",
+        "title": "Læs en gårdvejledning",
+        "description": "Læs en vejlednings instruktioner og metadata samt hent et privat link til foto eller video, gyldigt i 10 minutter. Returnerer ikke en automatisk transskription.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Vejledningens id"
             }
           },
           "required": [

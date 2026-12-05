@@ -17,6 +17,7 @@ import {
   ListTodo,
   LogOut,
   Wallet,
+  BookOpen,
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
@@ -33,6 +34,7 @@ const sections: Section[] = [
       { label: "Landbrugsjord & Marker", to: "/landbrugsjord", icon: Sprout },
       { label: "Bygninger", to: "/bygninger", icon: Building2 },
       { label: "Maskiner", to: "/maskiner", icon: Tractor },
+      { label: "Vidensbank", to: "/vidensbank", icon: BookOpen },
     ],
   },
   {

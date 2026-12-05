@@ -15,3 +15,8 @@
 
 ## Budget years
 - New budget lines carry into all later budget years by default, and a later year offers to import lines missing from the previous year (matched by kind + label); one-off monthly splits keep their month, others are spread evenly, so partial ownership years don't zero out full years.
+
+## Farm guides
+- Store guide metadata in `farm_guides` and media in the private `farm-guides` bucket; use member-scoped access and signed playback links so farm knowledge is not public.
+- Upload guide media directly from the browser with shared file validation, and keep AI processing opt-in rather than automatic to avoid unexpected usage.
+- Keep MCP guide tools read-only, returning saved instructions and short-lived media links through the existing caller-scoped client.

@@ -687,12 +687,12 @@ export type Database = {
           category: string
           created_at: string
           created_by: string
-          file_path: string
-          file_size: number
+          file_path: string | null
+          file_size: number | null
           id: string
           machine_id: string | null
-          media_type: string
-          mime_type: string
+          media_type: string | null
+          mime_type: string | null
           notes: string
           tags: string[]
           title: string
@@ -704,12 +704,12 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string
-          file_path: string
-          file_size: number
+          file_path?: string | null
+          file_size?: number | null
           id?: string
           machine_id?: string | null
-          media_type: string
-          mime_type: string
+          media_type?: string | null
+          mime_type?: string | null
           notes?: string
           tags?: string[]
           title: string
@@ -720,12 +720,12 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string
-          file_path?: string
-          file_size?: number
+          file_path?: string | null
+          file_size?: number | null
           id?: string
           machine_id?: string | null
-          media_type?: string
-          mime_type?: string
+          media_type?: string | null
+          mime_type?: string | null
           notes?: string
           tags?: string[]
           title?: string

@@ -17,10 +17,13 @@ export const listFarmGuides = createServerFn({ method: 'GET' }).middleware([requ
   return { guides: (guides.data ?? []).map(g => ({ ...g, creator_name: profiles.data?.find(p => p.id === g.created_by)?.display_name ?? null })), buildings: buildings.data ?? [], machines: machines.data ?? [], total: guides.count ?? 0 };
 });
 export const createFarmGuide = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => guideCreateSchema.parse(v)).handler(async ({ data, context }) => {
-  if (!data.file_path.startsWith(`${context.userId}/`)) throw new Error('Ugyldig filplacering');
-  const slash = data.file_path.lastIndexOf('/');
-  const { data: objects, error: objectError } = await context.supabase.storage.from('farm-guides').list(data.file_path.slice(0, slash), { search: data.file_path.slice(slash + 1), limit: 1 });
-  if (objectError || !objects?.some(o => o.name === data.file_path.slice(slash + 1))) throw new Error('Filen blev ikke uploadet. Prøv igen.');
+  const filePath = data.file_path;
+  if (filePath) {
+    if (!filePath.startsWith(`${context.userId}/`)) throw new Error('Ugyldig filplacering');
+    const slash = filePath.lastIndexOf('/');
+    const { data: objects, error: objectError } = await context.supabase.storage.from('farm-guides').list(filePath.slice(0, slash), { search: filePath.slice(slash + 1), limit: 1 });
+    if (objectError || !objects?.some(o => o.name === filePath.slice(slash + 1))) throw new Error('Filen blev ikke uploadet. Prøv igen.');
+  }
   const { data: row, error } = await context.supabase.from('farm_guides').insert({ ...data, created_by: context.userId }).select().single();
   if (error) throw new Error(error.message);
   return row;

@@ -29,7 +29,7 @@ export default defineMcp({
   title: "Eriksminde Farm Hub",
   version: "0.5.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med foto eller video og instruktionstekst. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

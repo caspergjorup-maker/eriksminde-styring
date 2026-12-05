@@ -16,3 +16,8 @@ test('vejledning kræver titel og en matchende medietype', () => {
   expect(guideCreateSchema.safeParse({ ...v, title: ' ' }).success).toBe(false);
   expect(guideCreateSchema.safeParse({ ...v, media_type: 'image' }).success).toBe(false);
 });
+test('tekstvejledning kan oprettes uden medie, men ufuldstændige mediedata afvises', () => {
+  const v = { title: 'Aflæs vandmåler', category: 'forsyning', notes: 'Læs de sorte tal.', tags: ['vand'], building_id: null, machine_id: null, file_path: null, media_type: null, mime_type: null, file_size: null };
+  expect(guideCreateSchema.safeParse(v).success).toBe(true);
+  expect(guideCreateSchema.safeParse({ ...v, media_type: 'image' }).success).toBe(false);
+});

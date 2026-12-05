@@ -12,11 +12,22 @@ export const guideMetadataSchema = z.object({
   machine_id: z.string().uuid().nullable(),
 });
 export const guideCreateSchema = guideMetadataSchema.extend({
-  file_path: z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.[a-z0-9]+$/),
-  media_type: z.enum(['video', 'image']),
-  mime_type: z.enum(GUIDE_MIMES),
-  file_size: z.number().int().positive().max(GUIDE_MAX_BYTES),
-}).refine(v => v.mime_type.startsWith(v.media_type === 'video' ? 'video/' : 'image/'), 'Filtypen stemmer ikke');
+  file_path: z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.[a-z0-9]+$/).nullable(),
+  media_type: z.enum(['video', 'image']).nullable(),
+  mime_type: z.enum(GUIDE_MIMES).nullable(),
+  file_size: z.number().int().positive().max(GUIDE_MAX_BYTES).nullable(),
+}).superRefine((v, ctx) => {
+  const mediaValues = [v.file_path, v.media_type, v.mime_type, v.file_size];
+  const present = mediaValues.filter(value => value !== null).length;
+  if (present === 0) return;
+  if (present !== 4) {
+    ctx.addIssue({ code: 'custom', message: 'Medieoplysningerne er ufuldstændige' });
+    return;
+  }
+  if (v.media_type && v.mime_type && !v.mime_type.startsWith(v.media_type === 'video' ? 'video/' : 'image/')) {
+    ctx.addIssue({ code: 'custom', message: 'Filtypen stemmer ikke' });
+  }
+});
 export type GuideMetadata = z.infer<typeof guideMetadataSchema>;
 export function validateGuideFile(file: { size: number; type: string }) {
   if (!GUIDE_MIMES.some(m => m === file.type)) throw new Error('Vælg et foto (JPEG, PNG, WebP eller HEIC) eller en video (MP4, MOV eller WebM).');

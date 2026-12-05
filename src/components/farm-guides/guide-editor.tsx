@@ -78,8 +78,10 @@ export function GuideEditor({ guide, library, onClose, onSaved, initialFile }: {
     try {
       const values = guideMetadataSchema.parse({ title, category, notes, tags: tags.split(',').map(t => t.trim()).filter(Boolean), building_id: entity.startsWith('building:') ? entity.slice(9) : null, machine_id: entity.startsWith('machine:') ? entity.slice(8) : null });
       if (guide) { await update({ data: { id: guide.id, ...values } }); }
-      else {
-        if (!file) throw new Error('Vælg et foto eller en video.');
+      else if (!file) {
+        setStatus('Gemmer…');
+        await create({ data: { ...values, file_path: null, media_type: null, mime_type: null, file_size: null } });
+      } else {
         validateGuideFile(file);
         setStatus('Uploader…');
         path = await upload(file);
@@ -104,7 +106,7 @@ export function GuideEditor({ guide, library, onClose, onSaved, initialFile }: {
       <input ref={photoInput} type="file" aria-label="Tag foto" accept="image/*" capture="environment" className="hidden" onChange={e => { choose(e.target.files?.[0]); e.target.value = ''; }}/>
       <input ref={galleryInput} type="file" aria-label="Vælg fra galleri" accept="image/*,video/*" className="hidden" onChange={e => { choose(e.target.files?.[0]); e.target.value = ''; }}/>
       {file && <div className="space-y-2">{file.type.startsWith('video/') ? <video src={preview} controls playsInline className="w-full max-h-56 rounded-md bg-muted"/> : <img src={preview} alt="Valgt foto" className="w-full max-h-56 object-contain rounded-md bg-muted"/>}<div className="flex items-center gap-2 text-sm"><span className="min-w-0 flex-1 break-all">{file.name} · {(file.size / 1048576).toFixed(1)} MB</span><Button type="button" variant="ghost" size="icon" aria-label="Fjern valgt fil" disabled={busy || aiBusy} onClick={() => { void discardUpload(); setFile(null); }}><X className="size-4"/></Button></div></div>}
-      <p className="text-xs text-muted-foreground">Maks. 50 MB pr. fil</p></>}
+      <p className="text-xs text-muted-foreground">Foto og video er valgfrit · Maks. 50 MB pr. fil</p></>}
       <div className="space-y-2"><Label htmlFor="guide-title">Titel</Label><Input id="guide-title" required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} disabled={busy}/></div>
       <div className="space-y-2"><Label>Kategori</Label><Select value={category} onValueChange={v => setCategory(guideMetadataSchema.shape.category.parse(v))} disabled={busy}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(GUIDE_CATEGORIES).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></div>
       <div className="space-y-2"><Label>Tilknytning</Label><Select value={entity} onValueChange={setEntity} disabled={busy}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Ingen tilknytning</SelectItem>{library.buildings.map(b => <SelectItem key={b.id} value={`building:${b.id}`}>Bygning · {b.name}</SelectItem>)}{library.machines.map(m => <SelectItem key={m.id} value={`machine:${m.id}`}>Maskine · {m.name}</SelectItem>)}</SelectContent></Select></div>

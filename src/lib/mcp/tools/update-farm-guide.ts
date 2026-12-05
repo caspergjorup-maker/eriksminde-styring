@@ -7,7 +7,7 @@ export default defineTool({
   name: "update_farm_guide",
   title: "Ret vejledning i Vidensbanken",
   description:
-    "Ret titel, kategori, instruktionstekst, tags eller tilknytning på en eksisterende vejledning. Fotoet eller videoen bevares urørt. Returnerer den opdaterede vejledning.",
+    "Ret titel, kategori, instruktionstekst, tags eller tilknytning på en eksisterende vejledning. Et eventuelt foto eller video bevares urørt. Returnerer den opdaterede vejledning.",
   inputSchema: {
     id: z.string().uuid().describe("Vejledningens id"),
     title: z.string().trim().min(1).max(200).optional(),

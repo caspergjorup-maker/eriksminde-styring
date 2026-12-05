@@ -19,15 +19,17 @@ import createDocument from "./tools/create-document";
 import updateDocument from "./tools/update-document";
 import listFarmGuides from "./tools/list-farm-guides";
 import readFarmGuide from "./tools/read-farm-guide";
+import createFarmGuide from "./tools/create-farm-guide";
+import updateFarmGuide from "./tools/update-farm-guide";
 
 const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
 
 export default defineMcp({
   name: "eriksminde-farm-hub",
   title: "Eriksminde Farm Hub",
-  version: "0.4.0",
+  version: "0.5.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg og læs vejledninger og noter i Vidensbanken. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med foto eller video og instruktionstekst. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
@@ -53,5 +55,7 @@ export default defineMcp({
     updateDocument,
     listFarmGuides,
     readFarmGuide,
+    createFarmGuide,
+    updateFarmGuide,
   ],
 });

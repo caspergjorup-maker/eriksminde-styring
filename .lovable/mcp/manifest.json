@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -1749,6 +1749,178 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "Vejledningens id"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_farm_guide",
+        "title": "Opret vejledning i Vidensbanken",
+        "description": "Læg en ny vejledning i Vidensbanken med foto eller video (base64), titel, kategori, instruktionstekst, tags og valgfri tilknytning til bygning eller maskine. Filer må maks. være 50 MB, men overfør ca. 9 MB som base64 – optag lange videoer i appen i stedet. Returnerer den oprettede vejledning.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "description": "Standard: generelt.",
+              "type": "string",
+              "enum": [
+                "generelt",
+                "maskine",
+                "bygning",
+                "forsyning",
+                "mark"
+              ]
+            },
+            "notes": {
+              "description": "Instruktion / tjekliste. Trin for trin passer godt.",
+              "type": "string",
+              "maxLength": 30000
+            },
+            "tags": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "building_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "machine_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "file": {
+              "type": "object",
+              "properties": {
+                "mime_type": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "image/heic",
+                    "image/heif",
+                    "video/mp4",
+                    "video/quicktime",
+                    "video/webm"
+                  ],
+                  "description": "JPEG, PNG, WebP, HEIC/HEIF, MP4, MOV eller WebM."
+                },
+                "content_base64": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 12000000,
+                  "description": "Filen som base64 (også med data:-præfiks)."
+                }
+              },
+              "required": [
+                "mime_type",
+                "content_base64"
+              ]
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_farm_guide",
+        "title": "Ret vejledning i Vidensbanken",
+        "description": "Ret titel, kategori, instruktionstekst, tags eller tilknytning på en eksisterende vejledning. Fotoet eller videoen bevares urørt. Returnerer den opdaterede vejledning.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Vejledningens id"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "generelt",
+                "maskine",
+                "bygning",
+                "forsyning",
+                "mark"
+              ]
+            },
+            "notes": {
+              "description": "Instruktion / tjekliste. Feltet erstatter den gamle tekst.",
+              "type": "string",
+              "maxLength": 30000
+            },
+            "tags": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "building_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "machine_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [

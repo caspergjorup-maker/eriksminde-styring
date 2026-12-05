@@ -2,7 +2,7 @@ import { defineTool, ToolError } from '@lovable.dev/mcp-js';
 import { z } from 'zod';
 import { supabaseForUser, json } from '../supabase';
 export default defineTool({
- name: 'list_farm_guides', title: 'Søg i Vidensbanken', description: 'Find gårdens vejledninger, instruktioner og tags, med kobling til bygning eller maskine. Videoer analyseres ikke automatisk.',
+ name: 'list_farm_guides', title: 'Søg i Vidensbanken', description: 'Find gårdens vejledninger, instruktioner og tags, med kobling til bygning eller maskine. Noter kan indeholde AI-transskription af videoer.',
  inputSchema: { search: z.string().max(100).optional(), category: z.enum(['generelt','maskine','bygning','forsyning','mark']).optional(), limit: z.number().int().min(1).max(100).optional() },
  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
  handler: async ({ search, category, limit }, ctx) => {

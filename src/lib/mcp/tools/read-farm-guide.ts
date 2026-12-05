@@ -2,7 +2,7 @@ import { defineTool, ToolError } from '@lovable.dev/mcp-js';
 import { z } from 'zod';
 import { supabaseForUser, json } from '../supabase';
 export default defineTool({
- name: 'read_farm_guide', title: 'Læs en gårdvejledning', description: 'Læs en vejlednings instruktioner og metadata samt hent et privat link til foto eller video, gyldigt i 10 minutter. Returnerer ikke en automatisk transskription.',
+ name: 'read_farm_guide', title: 'Læs en gårdvejledning', description: 'Læs en vejlednings instruktioner og metadata samt hent et privat link til foto eller video, gyldigt i 10 minutter. Instruktionsteksten kan indeholde en AI-transskription, hvis brugeren har valgt det.',
  inputSchema: { id: z.string().uuid().describe('Vejledningens id') },
  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
  handler: async ({ id }, ctx) => {

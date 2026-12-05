@@ -19,6 +19,7 @@
 ## Farm guides
 - Store guide metadata in `farm_guides` and media in the private `farm-guides` bucket; use member-scoped access and signed playback links so farm knowledge is not public.
 - Upload guide media directly from the browser with shared file validation, and keep AI processing opt-in rather than automatic to avoid unexpected usage.
+- Guide AI transcription runs only from the explicit "Lav instruktion med AI" button (gpt-transcribe + gpt-6-astra in `guide-transcribe.server.ts`, 25 MB cap) and fills editable notes; never auto-run.
 - Keep MCP guide tools read-only, returning saved instructions and short-lived media links through the existing caller-scoped client.
 
 ## Mobile

@@ -31,3 +31,7 @@ export const updateFarmGuide = createServerFn({ method: 'POST' }).middleware([re
   if (error) throw new Error(error.message);
   return row;
 });
+export const transcribeFarmGuide = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => z.object({ file_path: z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.[a-z0-9]+$/) }).parse(v)).handler(async ({ data, context }) => {
+  const { transcribeGuideMedia } = await import('./guide-transcribe.server');
+  return transcribeGuideMedia(context.supabase, data.file_path);
+});

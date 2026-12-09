@@ -5,6 +5,7 @@ import {
   installmentAmount,
   isActiveContract,
   fixedAnnualAmount,
+  createdContractsAnnualAmount,
 } from "./contracts";
 const values = {
   name: "Jordforpagtning",
@@ -57,4 +58,14 @@ test("efter forbrug tæller ikke som fast årlig indtægt og bevarer det gemte b
 });
 test("kun de to afregningsformer accepteres", () => {
   expect(contractSchema.safeParse({ ...values, billing_form: "other" }).success).toBe(false);
+});
+test("årsbeløb for oprettede aftaler medregner kun oprettede aftaler med fast beløb", () => {
+  expect(createdContractsAnnualAmount([
+    { status: "created", billing_form: "fixed", annual_amount: 300000 },
+    { status: "created", billing_form: "fixed", annual_amount: 50000 },
+    { status: "created", billing_form: "usage", annual_amount: 100000 },
+    { status: "active", billing_form: "fixed", annual_amount: 25000 },
+    { status: "ended", billing_form: "fixed", annual_amount: 12000 },
+  ])).toBe(350000);
+  expect(createdContractsAnnualAmount([])).toBe(0);
 });

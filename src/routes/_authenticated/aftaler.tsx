@@ -41,6 +41,7 @@ import {
   installmentAmount,
   isActiveContract,
   fixedAnnualAmount,
+  createdContractsAnnualAmount,
   type ContractInput,
 } from "@/lib/contracts";
 import { getSignedDownloadUrl } from "@/lib/documents.functions";
@@ -149,7 +150,7 @@ function AgreementsPage() {
           Ny aftale
         </Button>
       </div>
-      <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-y border-border py-4">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 border-y border-border py-4">
         <div>
           <dt className="text-sm text-muted-foreground">Aktive aftaler</dt>
           <dd className="text-2xl font-semibold tabular-nums">{active.length}</dd>
@@ -158,6 +159,12 @@ function AgreementsPage() {
           <dt className="text-sm text-muted-foreground">Samlet årsbeløb · aktive aftaler</dt>
           <dd className="text-2xl font-semibold tabular-nums">
             {formatDKK(active.reduce((sum, r) => sum + fixedAnnualAmount(r), 0))}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Samlet årsbeløb · oprettede aftaler</dt>
+          <dd className="text-2xl font-semibold tabular-nums">
+            {formatDKK(createdContractsAnnualAmount(rows))}
           </dd>
         </div>
         <div>

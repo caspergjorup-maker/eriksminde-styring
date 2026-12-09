@@ -76,6 +76,13 @@ export function isActiveContract(
     (!contract.contract_end || contract.contract_end >= today)
   );
 }
+export function createdContractsAnnualAmount(
+  contracts: Array<{ status: string; billing_form?: unknown; annual_amount: unknown }>,
+): number {
+  return contracts
+    .filter((contract) => contract.status === "created")
+    .reduce((sum, contract) => sum + fixedAnnualAmount(contract), 0);
+}
 export function installmentAmount(
   annual: number,
   frequency: ContractInput["payment_frequency"],

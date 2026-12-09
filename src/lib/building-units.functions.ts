@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { fixedAnnualAmount } from "./contracts";
 
 export const UNIT_LEASE_STATUSES = ["udlejet", "ledig", "intern_brug"] as const;
 export type UnitLeaseStatus = (typeof UNIT_LEASE_STATUSES)[number];
@@ -104,7 +105,8 @@ function pickLease(
   if (!l) return null;
   return {
     id: l.id as string,
-    monthly_rent: Number(l.annual_amount ?? 0) / 12,
+    monthly_rent:
+      fixedAnnualAmount({ billing_form: l.billing_form, annual_amount: l.annual_amount }) / 12,
     deposit: Number(l.deposit ?? 0),
     contract_start: (l.contract_start as string | null) ?? null,
     contract_end: (l.contract_end as string | null) ?? null,
@@ -119,7 +121,7 @@ export const listBuildingUnits = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("building_units")
       .select(
-        "*, contracts!contracts_unit_id_fkey(id, annual_amount, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id,name,phone,email))",
+        "*, contracts!contracts_unit_id_fkey(id, annual_amount, billing_form, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id,name,phone,email))",
       )
       .order("name");
     if (error) throw new Error(error.message);

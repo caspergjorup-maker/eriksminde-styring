@@ -24,6 +24,8 @@ export const CONTRACT_STATUS_LABEL = {
   ended: "Afsluttet",
 };
 export const PAYMENT_FREQUENCIES = ["monthly", "quarterly", "half_yearly", "yearly"] as const;
+export const BILLING_FORMS = ["fixed", "usage"] as const;
+export const BILLING_FORM_LABEL = { fixed: "Fast beløb", usage: "Efter forbrug" };
 export const PAYMENT_FREQUENCY_LABEL = {
   monthly: "Månedligt",
   quarterly: "Kvartalsvist",
@@ -37,6 +39,7 @@ export const contractSchema = z
     kind: z.enum(CONTRACT_KINDS),
     contact_id: z.uuid().nullable(),
     annual_amount: z.number().min(0).max(1_000_000_000),
+    billing_form: z.enum(BILLING_FORMS).default("fixed"),
     payment_frequency: z.enum(PAYMENT_FREQUENCIES),
     next_invoice_date: date,
     contract_start: date,
@@ -57,6 +60,12 @@ export const contractSchema = z
     path: ["contract_end"],
   });
 export type ContractInput = z.infer<typeof contractSchema>;
+export function fixedAnnualAmount(contract: {
+  billing_form?: unknown;
+  annual_amount: unknown;
+}): number {
+  return contract.billing_form === "usage" ? 0 : Number(contract.annual_amount ?? 0);
+}
 export function isActiveContract(
   contract: { status: string; contract_start: string | null; contract_end: string | null },
   today: string,

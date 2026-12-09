@@ -17,7 +17,7 @@ export default defineTool({
     ...optionalContractFields,
     name: contractFields.name,
     kind: contractFields.kind,
-    annual_amount: contractFields.annual_amount,
+    annual_amount: contractFields.annual_amount.optional(),
   },
   annotations: { ...contractWriteAnnotations, idempotentHint: false },
   handler: async (input, ctx) => {

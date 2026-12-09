@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
+import { fixedAnnualAmount } from "./contracts";
 
 // ============ Constants ============
 
@@ -311,7 +312,7 @@ export const listHuntingLeases = createServerFn({ method: "GET" })
       return {
         ...rest,
         tenant_id: r.contact_id,
-        annual_fee: r.annual_amount,
+        annual_fee: fixedAnnualAmount(r),
         tenant_name: contacts?.name ?? null,
         created_by_name:
           creators.get((r as { created_by?: string | null }).created_by ?? "") ?? null,

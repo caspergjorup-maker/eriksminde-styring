@@ -34,3 +34,4 @@
 - Keep the annual contract amount authoritative; payment frequency describes installments, not automatic budget writes or invoice creation, so contract administration never duplicates planned income.
 - MCP contract writes reuse `contractSchema`, validate the merged record on partial updates, and write only supplied fields with a version check so omitted values and concurrent edits are preserved.
 - Use `isActiveContract` for the agreement register's active totals; draft statuses must not count as active even when their dates are current.
+- Use `fixedAnnualAmount` for contract income projections; usage billing preserves any stored annual amount but contributes no fixed income.

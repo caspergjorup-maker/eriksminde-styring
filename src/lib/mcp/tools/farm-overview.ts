@@ -2,6 +2,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { supabaseForUser, json } from "../supabase";
 import { budgetMonthlySummary } from "@/lib/budget-math";
+import { fixedAnnualAmount } from "@/lib/contracts";
 import type { BudgetLine, BudgetLoan } from "@/lib/budget.functions";
 
 function byDueDate(a: any, b: any) {
@@ -120,7 +121,8 @@ export default defineTool({
         id: lease.id,
         name: lease.name,
         tenant: lease.contacts?.name ?? null,
-        annual_income: Number(lease.annual_amount),
+        annual_income: fixedAnnualAmount(lease),
+        billing_form: lease.billing_form,
         contract_start: lease.contract_start,
         contract_end: lease.contract_end,
         status: lease.status,

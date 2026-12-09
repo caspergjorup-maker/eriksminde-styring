@@ -1,6 +1,11 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
-import { contractSchema, installmentAmount, isActiveContract } from "./contracts";
+import {
+  contractSchema,
+  installmentAmount,
+  isActiveContract,
+  fixedAnnualAmount,
+} from "./contracts";
 const values = {
   name: "Jordforpagtning",
   kind: "land",
@@ -37,4 +42,19 @@ test("en aftale kan gemmes som oprettet uden at være aktiv", () => {
   expect(created.status).toBe("created");
   expect(isActiveContract(created, "2026-12-09")).toBe(false);
   expect(isActiveContract({ ...created, status: "active" }, "2026-12-09")).toBe(true);
+});
+test("fast beløb er standard og tæller som fast årlig indtægt", () => {
+  const fixed = contractSchema.parse(values);
+  expect(fixed.billing_form).toBe("fixed");
+  expect(fixedAnnualAmount(fixed)).toBe(300000);
+});
+test("efter forbrug tæller ikke som fast årlig indtægt og bevarer det gemte beløb", () => {
+  const usage = contractSchema.parse({ ...values, billing_form: "usage" });
+  expect(usage.billing_form).toBe("usage");
+  expect(fixedAnnualAmount(usage)).toBe(0);
+  expect(usage.annual_amount).toBe(300000);
+  expect(fixedAnnualAmount({ ...usage, billing_form: "fixed" })).toBe(300000);
+});
+test("kun de to afregningsformer accepteres", () => {
+  expect(contractSchema.safeParse({ ...values, billing_form: "other" }).success).toBe(false);
 });

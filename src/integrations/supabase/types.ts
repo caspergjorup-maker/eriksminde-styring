@@ -559,6 +559,7 @@ export type Database = {
         Row: {
           annual_amount: number
           area_ha: number | null
+          billing_form: string
           building_id: string | null
           contact_id: string | null
           contract_end: string | null
@@ -584,6 +585,7 @@ export type Database = {
         Insert: {
           annual_amount?: number
           area_ha?: number | null
+          billing_form?: string
           building_id?: string | null
           contact_id?: string | null
           contract_end?: string | null
@@ -608,6 +610,7 @@ export type Database = {
         Update: {
           annual_amount?: number
           area_ha?: number | null
+          billing_form?: string
           building_id?: string | null
           contact_id?: string | null
           contract_end?: string | null

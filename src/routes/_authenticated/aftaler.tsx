@@ -33,12 +33,14 @@ import {
 } from "@/lib/contracts.functions";
 import {
   CONTRACT_KINDS,
+  BILLING_FORM_LABEL,
   CONTRACT_KIND_LABEL,
   CONTRACT_STATUSES,
   CONTRACT_STATUS_LABEL,
   PAYMENT_FREQUENCY_LABEL,
   installmentAmount,
   isActiveContract,
+  fixedAnnualAmount,
   type ContractInput,
 } from "@/lib/contracts";
 import { getSignedDownloadUrl } from "@/lib/documents.functions";
@@ -155,7 +157,7 @@ function AgreementsPage() {
         <div>
           <dt className="text-sm text-muted-foreground">Samlet årsbeløb · aktive aftaler</dt>
           <dd className="text-2xl font-semibold tabular-nums">
-            {formatDKK(active.reduce((sum, r) => sum + Number(r.annual_amount), 0))}
+            {formatDKK(active.reduce((sum, r) => sum + fixedAnnualAmount(r), 0))}
           </dd>
         </div>
         <div>
@@ -199,7 +201,9 @@ function AgreementsPage() {
             <SelectItem value="all">Alle statusser</SelectItem>
             <SelectItem value="open">Ikke afsluttede</SelectItem>
             {CONTRACT_STATUSES.map((s) => (
-              <SelectItem key={s} value={s}>{CONTRACT_STATUS_LABEL[s]}</SelectItem>
+              <SelectItem key={s} value={s}>
+                {CONTRACT_STATUS_LABEL[s]}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -211,6 +215,7 @@ function AgreementsPage() {
               {[
                 "Aftale / type",
                 "Aftalepart",
+                "Afregningsform",
                 "Årsbeløb",
                 "Betalingstermin",
                 "Næste fakturadato",
@@ -242,8 +247,13 @@ function AgreementsPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3">{row.contact?.name ?? "—"}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {BILLING_FORM_LABEL[row.billing_form as ContractInput["billing_form"]]}
+                </td>
                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">
-                  {formatDKK(Number(row.annual_amount))}
+                  {row.billing_form === "usage"
+                    ? "Efter forbrug"
+                    : formatDKK(Number(row.annual_amount))}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   <div>
@@ -253,14 +263,16 @@ function AgreementsPage() {
                       ]
                     }
                   </div>
-                  <div className="text-xs text-muted-foreground tabular-nums">
-                    {formatDKK(
-                      installmentAmount(
-                        Number(row.annual_amount),
-                        row.payment_frequency as ContractInput["payment_frequency"],
-                      ),
-                    )}
-                  </div>
+                  {row.billing_form !== "usage" && (
+                    <div className="text-xs text-muted-foreground tabular-nums">
+                      {formatDKK(
+                        installmentAmount(
+                          Number(row.annual_amount),
+                          row.payment_frequency as ContractInput["payment_frequency"],
+                        ),
+                      )}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">{formatDate(row.next_invoice_date)}</td>
                 <td className="px-4 py-3 whitespace-nowrap text-xs">
@@ -308,7 +320,7 @@ function AgreementsPage() {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-center text-muted-foreground py-12">
+                <td colSpan={9} className="text-center text-muted-foreground py-12">
                   {rows.length ? "Ingen aftaler matcher dine filtre." : "Ingen aftaler endnu."}
                 </td>
               </tr>

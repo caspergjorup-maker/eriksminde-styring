@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parseMatrikelGml } from "@/lib/matrikel-gml";
+import { fixedAnnualAmount } from "@/lib/contracts";
 
 type WfsFeature = {
   type: "Feature";
@@ -19,20 +20,27 @@ export const Route = createFileRoute("/api/matrikel")({
     handlers: {
       GET: async ({ request }) => {
         const authorization = request.headers.get("Authorization");
-        if (!authorization?.startsWith("Bearer ")) return Response.json({ error: "Log ind for at hente matrikler." }, { status: 401 });
+        if (!authorization?.startsWith("Bearer "))
+          return Response.json({ error: "Log ind for at hente matrikler." }, { status: 401 });
         const url = process.env.SUPABASE_URL;
         const key = process.env.SUPABASE_PUBLISHABLE_KEY;
         const apiKey = process.env.DATAFORDELER_API_KEY;
-        if (!url || !key || !apiKey) return Response.json({ error: "Adgang til matrikeltjenesten mangler." }, { status: 503 });
+        if (!url || !key || !apiKey)
+          return Response.json({ error: "Adgang til matrikeltjenesten mangler." }, { status: 503 });
         const supabase = createClient<Database>(url, key, {
           global: { headers: { Authorization: authorization } },
           auth: { persistSession: false, autoRefreshToken: false },
         });
-        const { data: auth, error: authError } = await supabase.auth.getUser(authorization.slice(7));
-        if (authError || !auth.user) return Response.json({ error: "Log ind igen for at hente matrikler." }, { status: 401 });
+        const { data: auth, error: authError } = await supabase.auth.getUser(
+          authorization.slice(7),
+        );
+        if (authError || !auth.user)
+          return Response.json({ error: "Log ind igen for at hente matrikler." }, { status: 401 });
 
         // DAWA is retired. The official replacement returns GML in longitude/latitude order.
-        const wfsUrl = new URL("https://wfs.datafordeler.dk/MATRIKLEN2/MatGaeldendeOgForeloebigWFS/1.0.0/WFS");
+        const wfsUrl = new URL(
+          "https://wfs.datafordeler.dk/MATRIKLEN2/MatGaeldendeOgForeloebigWFS/1.0.0/WFS",
+        );
         wfsUrl.searchParams.set("apikey", apiKey);
         wfsUrl.searchParams.set("service", "WFS");
         wfsUrl.searchParams.set("version", "2.0.0");
@@ -40,10 +48,23 @@ export const Route = createFileRoute("/api/matrikel")({
         wfsUrl.searchParams.set("typenames", "mat:Jordstykke_Gaeldende");
         wfsUrl.searchParams.set("srsName", "urn:ogc:def:crs:OGC::CRS84");
         wfsUrl.searchParams.set("count", "500");
-        wfsUrl.searchParams.set("filter", '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>mat:ejerlavskode</fes:ValueReference><fes:Literal>850551</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>');
+        wfsUrl.searchParams.set(
+          "filter",
+          '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>mat:ejerlavskode</fes:ValueReference><fes:Literal>850551</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>',
+        );
 
         const TARGET_PARCELS = new Set([
-          "57", "2cc", "2cb", "2a", "2cf", "2g", "58", "1m", "2cd", "3i", "45b",
+          "57",
+          "2cc",
+          "2cb",
+          "2a",
+          "2cf",
+          "2g",
+          "58",
+          "1m",
+          "2cd",
+          "3i",
+          "45b",
         ]);
 
         let geojson: WfsCollection;
@@ -60,22 +81,26 @@ export const Route = createFileRoute("/api/matrikel")({
           geojson = parseMatrikelGml(text) as WfsCollection;
         } catch (err) {
           // Never log a fetch error containing the credential-bearing upstream URL.
-          console.error("Datafordeler matrikel request failed", err instanceof Error ? err.name : "UnknownError");
+          console.error(
+            "Datafordeler matrikel request failed",
+            err instanceof Error ? err.name : "UnknownError",
+          );
           return Response.json({ error: "Matrikel-API kunne ikke kontaktes" }, { status: 502 });
         }
 
-
-        const { data: parcels, error: parcelError } = await supabase
-          .from("parcels")
-          .select(
-            `id, contract_id, matrikel_id, ejerlav, use_type, net_area_ha, field_area_ha, notes, custom_geometry,
+        const { data: parcels, error: parcelError } = await supabase.from("parcels").select(
+          `id, contract_id, matrikel_id, ejerlav, use_type, net_area_ha, field_area_ha, notes, custom_geometry,
              field_parcels:field_parcels ( fields:field_id ( id, name, use_type, notes, lease_area_ha, lease_price_per_ha, soil_type, is_drained, has_irrigation, eligible_area_ha, non_eligible_area_ha, geometry ) ),
              contract:contracts!parcels_contract_id_fkey (
-               annual_amount, price_per_ha, area_ha, contract_start, contract_end,
+               annual_amount, billing_form, price_per_ha, area_ha, contract_start, contract_end,
                leaseholder:contact_id ( name, phone, email )
              )`,
+        );
+        if (parcelError)
+          return Response.json(
+            { error: "Matrikeloplysninger kunne ikke hentes." },
+            { status: 500 },
           );
-        if (parcelError) return Response.json({ error: "Matrikeloplysninger kunne ikke hentes." }, { status: 500 });
 
         type FieldRec = {
           id: string;
@@ -96,11 +121,29 @@ export const Route = createFileRoute("/api/matrikel")({
           custom_geometry?: unknown;
           field_parcels?: Array<{ fields: FieldRec | null }> | null;
         };
-        const { data: linkedContracts, error: contractError } = await supabase.from("contracts").select("id,parcel_id,annual_amount,price_per_ha,area_ha,contract_start,contract_end,leaseholder:contact_id(name,phone,email)").eq("kind", "land").neq("status", "ended").order("contract_end", { ascending: false }).limit(1000);
-        if (contractError) return Response.json({ error: "Aftaleoplysninger kunne ikke hentes." }, { status: 500 });
+        const { data: linkedContracts, error: contractError } = await supabase
+          .from("contracts")
+          .select(
+            "id,parcel_id,annual_amount,billing_form,price_per_ha,area_ha,contract_start,contract_end,leaseholder:contact_id(name,phone,email)",
+          )
+          .eq("kind", "land")
+          .neq("status", "ended")
+          .order("contract_end", { ascending: false })
+          .limit(1000);
+        if (contractError)
+          return Response.json({ error: "Aftaleoplysninger kunne ikke hentes." }, { status: 500 });
         const list = (parcels ?? []).map((p) => {
           const contract = linkedContracts?.find((c) => c.parcel_id === p.id) ?? p.contract;
-          return { ...p, land_leases: contract ? { ...contract, annual_fee: contract.annual_amount } : null };
+          return {
+            ...p,
+            land_leases: contract
+              ? {
+                  ...contract,
+                  annual_fee:
+                    contract.billing_form === "usage" ? null : fixedAnnualAmount(contract),
+                }
+              : null,
+          };
         }) as unknown as ParcelRec[];
 
         const inputFeatures = (geojson.features ?? []).filter((f) => {
@@ -173,8 +216,11 @@ export const Route = createFileRoute("/api/matrikel")({
         // Also load all fields so orphan fields (no parcel link) still appear in the UI
         const { data: allFields, error: fieldError } = await supabase
           .from("fields")
-          .select("id, name, use_type, notes, lease_area_ha, lease_price_per_ha, soil_type, is_drained, has_irrigation, eligible_area_ha, non_eligible_area_ha, geometry");
-        if (fieldError) return Response.json({ error: "Markoplysninger kunne ikke hentes." }, { status: 500 });
+          .select(
+            "id, name, use_type, notes, lease_area_ha, lease_price_per_ha, soil_type, is_drained, has_irrigation, eligible_area_ha, non_eligible_area_ha, geometry",
+          );
+        if (fieldError)
+          return Response.json({ error: "Markoplysninger kunne ikke hentes." }, { status: 500 });
 
         return Response.json(
           { ...geojson, allFields: allFields ?? [] },

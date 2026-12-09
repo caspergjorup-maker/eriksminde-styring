@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
+import { fixedAnnualAmount } from "./contracts";
 
 export const BUILDING_TYPES = [
   "stuehus",
@@ -177,7 +178,7 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("buildings")
       .select(
-        `${BUILDING_COLS}, contracts!contracts_building_id_fkey(id, annual_amount, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id, name, phone, email))`,
+        `${BUILDING_COLS}, contracts!contracts_building_id_fkey(id, annual_amount, billing_form, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id, name, phone, email))`,
       )
       .order("building_nr", { nullsFirst: false });
     if (error) throw new Error(error.message);
@@ -197,7 +198,9 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
       const lease: BuildingMapLease | null = l
         ? {
             id: l.id as string,
-            monthly_rent: Number(l.annual_amount ?? 0) / 12,
+            monthly_rent:
+              fixedAnnualAmount({ billing_form: l.billing_form, annual_amount: l.annual_amount }) /
+              12,
             deposit: Number(l.deposit ?? 0),
             contract_start: (l.contract_start as string | null) ?? null,
             contract_end: (l.contract_end as string | null) ?? null,
@@ -245,7 +248,7 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("contracts")
       .select(
-        "id, created_by, building_id, unit_id, contact_id, annual_amount, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
+        "id, created_by, building_id, unit_id, contact_id, annual_amount, billing_form, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
       )
       .eq("kind", "building")
       .neq("status", "ended")
@@ -266,7 +269,7 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
       unit_name: (r.building_units as { name?: string } | null)?.name ?? null,
       tenant_id: r.contact_id,
       tenant_name: (r.contacts as { name?: string } | null)?.name ?? null,
-      monthly_rent: Number(r.annual_amount ?? 0) / 12,
+      monthly_rent: fixedAnnualAmount(r) / 12,
       deposit: Number(r.deposit ?? 0),
       contract_start: r.contract_start,
       contract_end: r.contract_end,

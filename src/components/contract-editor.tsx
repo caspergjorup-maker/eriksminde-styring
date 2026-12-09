@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import {
   CONTRACT_KINDS,
+  BILLING_FORMS,
+  BILLING_FORM_LABEL,
   CONTRACT_KIND_LABEL,
   CONTRACT_STATUSES,
   CONTRACT_STATUS_LABEL,
@@ -37,6 +39,7 @@ const empty: ContractInput = {
   kind: "land",
   contact_id: null,
   annual_amount: 0,
+  billing_form: "fixed",
   payment_frequency: "yearly",
   next_invoice_date: null,
   contract_start: null,
@@ -161,19 +164,29 @@ export function ContractEditor({
               onChange={(v) => patch("contact_id", v)}
             />
           </div>
+          <Choice
+            label="Afregningsform"
+            value={values.billing_form}
+            options={BILLING_FORMS.map((k) => ({ id: k, name: BILLING_FORM_LABEL[k] }))}
+            onChange={(v) => {
+              if (v) patch("billing_form", v as ContractInput["billing_form"]);
+            }}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="contract-annual">Årsbeløb (kr. ekskl. moms)</Label>
-              <Input
-                id="contract-annual"
-                type="number"
-                min={0}
-                step="0.01"
-                required
-                value={values.annual_amount}
-                onChange={(e) => patch("annual_amount", Number(e.target.value))}
-              />
-            </div>
+            {values.billing_form === "fixed" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="contract-annual">Årsbeløb (kr. ekskl. moms)</Label>
+                <Input
+                  id="contract-annual"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                  value={values.annual_amount}
+                  onChange={(e) => patch("annual_amount", Number(e.target.value))}
+                />
+              </div>
+            )}
             <Choice
               label="Betalingstermin"
               value={values.payment_frequency}
@@ -186,12 +199,14 @@ export function ContractEditor({
               }}
             />
           </div>
-          <div className="flex flex-wrap justify-between gap-2 border-y border-border py-3 text-sm">
-            <span className="text-muted-foreground">Beløb pr. termin</span>
-            <strong className="tabular-nums">
-              {formatDKK(installmentAmount(values.annual_amount, values.payment_frequency))}
-            </strong>
-          </div>
+          {values.billing_form === "fixed" && (
+            <div className="flex flex-wrap justify-between gap-2 border-y border-border py-3 text-sm">
+              <span className="text-muted-foreground">Beløb pr. termin</span>
+              <strong className="tabular-nums">
+                {formatDKK(installmentAmount(values.annual_amount, values.payment_frequency))}
+              </strong>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="contract-invoice">Næste fakturadato</Label>

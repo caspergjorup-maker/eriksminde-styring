@@ -12,3 +12,8 @@
 # Aftalestatus Oprettet
 - [x] Tilføj status i gemte aftaler, statusvalg og Claude; hold den ude af aktive aftaler
 - [x] Test og kontrollér gemning og genåbning i appen
+
+# Afregningsform
+- [x] Gem Fast beløb / Efter forbrug og tilføj valget i appen og Claude
+- [x] Udelad forbrugsaftaler fra faste indtægter i aftaler og relaterede visninger
+- [x] Test og kontrollér oprettelse, rettelse og genåbning

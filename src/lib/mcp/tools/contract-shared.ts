@@ -14,8 +14,11 @@ export const contractFields = {
     "Aftalepartens UUID fra contacts; null fjerner tilknytningen.",
   ),
   annual_amount: fields.annual_amount.describe(
-    "Årsbeløb i DKK ekskl. moms. Ændrer ikke budgettet automatisk.",
+    "Årsbeløb i DKK ekskl. moms ved fixed. Ved usage indgår beløbet ikke som fast indtægt. Ændrer ikke budgettet automatisk.",
   ),
+  billing_form: fields.billing_form
+    .removeDefault()
+    .describe("fixed = Fast beløb; usage = Efter forbrug, uden fast årlig indtægt."),
   payment_frequency: fields.payment_frequency.describe(
     "monthly, quarterly, half_yearly eller yearly. Angiver betalingstermin, ikke automatisk fakturering.",
   ),
@@ -29,7 +32,9 @@ export const contractFields = {
   notice_months: fields.notice_months.describe(
     "Opsigelsesvarsel i hele måneder; null = ikke angivet.",
   ),
-  status: fields.status.describe("created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended."),
+  status: fields.status.describe(
+    "created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended.",
+  ),
   building_id: fields.building_id.describe("Bygningens UUID; null fjerner tilknytningen."),
   unit_id: fields.unit_id.describe(
     "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen.",
@@ -50,6 +55,7 @@ export const optionalContractFields = {
   kind: contractFields.kind.optional(),
   contact_id: contractFields.contact_id.optional(),
   annual_amount: contractFields.annual_amount.optional(),
+  billing_form: contractFields.billing_form.optional(),
   payment_frequency: contractFields.payment_frequency.optional(),
   next_invoice_date: contractFields.next_invoice_date.optional(),
   contract_start: contractFields.contract_start.optional(),
@@ -70,7 +76,7 @@ export const contractCreateSchema = z
     ...optionalContractFields,
     name: contractFields.name,
     kind: contractFields.kind,
-    annual_amount: contractFields.annual_amount,
+    annual_amount: contractFields.annual_amount.optional(),
   })
   .strict();
 export const contractPatchSchema = z.object(optionalContractFields).strict();
@@ -85,7 +91,11 @@ export function prepareContractCreate(input: unknown): ContractInput {
   const parsed = contractCreateSchema.safeParse(input);
   if (!parsed.success)
     throw new ToolError(parsed.error.issues[0]?.message ?? "Kontroller aftalens oplysninger.");
+  if (parsed.data.billing_form !== "usage" && parsed.data.annual_amount === undefined)
+    throw new ToolError("Angiv årsbeløb for en aftale med fast beløb.");
   return validate({
+    annual_amount: 0,
+    billing_form: "fixed",
     contact_id: null,
     payment_frequency: "yearly",
     next_invoice_date: null,

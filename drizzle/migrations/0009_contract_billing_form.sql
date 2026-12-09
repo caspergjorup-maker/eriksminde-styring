@@ -1,0 +1,1 @@
+ALTER TABLE public.contracts ADD COLUMN billing_form text NOT NULL DEFAULT 'fixed' CHECK (billing_form IN ('fixed', 'usage'));

@@ -63,7 +63,15 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1000000000,
-              "description": "Årsbeløb i DKK ekskl. moms. Ændrer ikke budgettet automatisk."
+              "description": "Årsbeløb i DKK ekskl. moms ved fixed. Ved usage indgår beløbet ikke som fast indtægt. Ændrer ikke budgettet automatisk."
+            },
+            "billing_form": {
+              "type": "string",
+              "enum": [
+                "fixed",
+                "usage"
+              ],
+              "description": "fixed = Fast beløb; usage = Efter forbrug, uden fast årlig indtægt."
             },
             "payment_frequency": {
               "type": "string",
@@ -238,8 +246,7 @@
           },
           "required": [
             "name",
-            "kind",
-            "annual_amount"
+            "kind"
           ],
           "additionalProperties": false
         },
@@ -298,7 +305,15 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1000000000,
-              "description": "Årsbeløb i DKK ekskl. moms. Ændrer ikke budgettet automatisk."
+              "description": "Årsbeløb i DKK ekskl. moms ved fixed. Ved usage indgår beløbet ikke som fast indtægt. Ændrer ikke budgettet automatisk."
+            },
+            "billing_form": {
+              "type": "string",
+              "enum": [
+                "fixed",
+                "usage"
+              ],
+              "description": "fixed = Fast beløb; usage = Efter forbrug, uden fast årlig indtægt."
             },
             "payment_frequency": {
               "type": "string",

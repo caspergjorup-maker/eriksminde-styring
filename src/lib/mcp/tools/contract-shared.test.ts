@@ -64,8 +64,37 @@ test("ugyldige datoer afvises", () => {
   ).toThrow();
 });
 test("Claude kan oprette og rette til status oprettet", () => {
-  expect(prepareContractCreate({ name: "Ny aftale", kind: "land", annual_amount: 300000, status: "created" }).status).toBe("created");
+  expect(
+    prepareContractCreate({
+      name: "Ny aftale",
+      kind: "land",
+      annual_amount: 300000,
+      status: "created",
+    }).status,
+  ).toBe("created");
   const { patch, merged } = prepareContractUpdate(current, { status: "created" });
   expect(patch).toEqual({ status: "created" });
   expect(merged).toEqual({ ...current, status: "created" });
+});
+test("Claude kan oprette efter forbrug uden et årsbeløb", () => {
+  const usage = prepareContractCreate({
+    name: "Forbrugsaftale",
+    kind: "other",
+    billing_form: "usage",
+  });
+  expect(usage.billing_form).toBe("usage");
+  expect(usage.annual_amount).toBe(0);
+});
+test("Claude skal stadig angive årsbeløb ved fast beløb", () => {
+  expect(() => prepareContractCreate({ name: "Fast aftale", kind: "land" })).toThrow(
+    "Angiv årsbeløb",
+  );
+});
+test("Claude kan ændre afregningsform uden at ændre øvrige aftaleoplysninger", () => {
+  const { patch, merged } = prepareContractUpdate(current, { billing_form: "usage" });
+  expect(patch).toEqual({ billing_form: "usage" });
+  expect(merged).toEqual({ ...current, billing_form: "usage" });
+  expect(prepareContractUpdate(merged, { notes: "Pris pr. enhed" }).merged.billing_form).toBe(
+    "usage",
+  );
 });

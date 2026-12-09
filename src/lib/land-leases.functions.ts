@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
+import { fixedAnnualAmount } from "./contracts";
 
 export type LandLease = {
   id: string;
@@ -33,7 +34,7 @@ export const listLandLeases = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("contracts")
       .select(
-        "id, created_by, contact_id, area_ha, price_per_ha, annual_amount, contract_start, contract_end, notes, contacts:contact_id(name), parcels:parcels!parcels_contract_id_fkey(field_parcels(fields(name))), parcel:parcels!contracts_parcel_id_fkey(field_parcels(fields(name)))",
+        "id, created_by, contact_id, area_ha, price_per_ha, annual_amount, billing_form, contract_start, contract_end, notes, contacts:contact_id(name), parcels:parcels!parcels_contract_id_fkey(field_parcels(fields(name))), parcel:parcels!contracts_parcel_id_fkey(field_parcels(fields(name)))",
       )
       .eq("kind", "land")
       .order("contract_end", { ascending: true, nullsFirst: false })
@@ -60,7 +61,7 @@ export const listLandLeases = createServerFn({ method: "GET" })
         leaseholder_name: (r.contacts as { name?: string } | null)?.name ?? null,
         area_ha: Number(r.area_ha ?? 0),
         price_per_ha: Number(r.price_per_ha ?? 0),
-        annual_fee: r.annual_amount == null ? null : Number(r.annual_amount),
+        annual_fee: r.billing_form === "usage" ? null : fixedAnnualAmount(r),
         contract_start: r.contract_start,
         contract_end: r.contract_end,
         notes: r.notes,
@@ -75,19 +76,17 @@ export const createLandLease = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => input.parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("contracts")
-      .insert({
-        name: "Jordforpagtning",
-        kind: "land",
-        contact_id: data.leaseholder_id,
-        annual_amount: data.area_ha * data.price_per_ha,
-        area_ha: data.area_ha,
-        price_per_ha: data.price_per_ha,
-        contract_start: data.contract_start,
-        contract_end: data.contract_end,
-        notes: data.notes,
-      });
+    const { error } = await context.supabase.from("contracts").insert({
+      name: "Jordforpagtning",
+      kind: "land",
+      contact_id: data.leaseholder_id,
+      annual_amount: data.area_ha * data.price_per_ha,
+      area_ha: data.area_ha,
+      price_per_ha: data.price_per_ha,
+      contract_start: data.contract_start,
+      contract_end: data.contract_end,
+      notes: data.notes,
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -35,3 +35,4 @@
 - MCP contract writes reuse `contractSchema`, validate the merged record on partial updates, and write only supplied fields with a version check so omitted values and concurrent edits are preserved.
 - Use `isActiveContract` for the agreement register's active totals; draft statuses must not count as active even when their dates are current.
 - Use `fixedAnnualAmount` for contract income projections; usage billing preserves any stored annual amount but contributes no fixed income.
+- Store multiple building links in `contracts.building_ids`, synchronize the legacy primary `building_id` on writes, and validate buildings and units through `contracts-relations.ts`; one contract must remain one income row.

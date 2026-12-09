@@ -6,6 +6,8 @@ import {
   isActiveContract,
   fixedAnnualAmount,
   createdContractsAnnualAmount,
+  normalizeContractBuildings,
+  contractBuildingIds,
 } from "./contracts";
 const values = {
   name: "Jordforpagtning",
@@ -60,12 +62,30 @@ test("kun de to afregningsformer accepteres", () => {
   expect(contractSchema.safeParse({ ...values, billing_form: "other" }).success).toBe(false);
 });
 test("årsbeløb for oprettede aftaler medregner kun oprettede aftaler med fast beløb", () => {
-  expect(createdContractsAnnualAmount([
-    { status: "created", billing_form: "fixed", annual_amount: 300000 },
-    { status: "created", billing_form: "fixed", annual_amount: 50000 },
-    { status: "created", billing_form: "usage", annual_amount: 100000 },
-    { status: "active", billing_form: "fixed", annual_amount: 25000 },
-    { status: "ended", billing_form: "fixed", annual_amount: 12000 },
-  ])).toBe(350000);
+  expect(
+    createdContractsAnnualAmount([
+      { status: "created", billing_form: "fixed", annual_amount: 300000 },
+      { status: "created", billing_form: "fixed", annual_amount: 50000 },
+      { status: "created", billing_form: "usage", annual_amount: 100000 },
+      { status: "active", billing_form: "fixed", annual_amount: 25000 },
+      { status: "ended", billing_form: "fixed", annual_amount: 12000 },
+    ]),
+  ).toBe(350000);
   expect(createdContractsAnnualAmount([])).toBe(0);
+});
+const buildingA = "11111111-1111-4111-8111-111111111111";
+const buildingB = "22222222-2222-4222-8222-222222222222";
+test("en aftale kan omfatte flere bygninger uden at duplikere årsbeløbet", () => {
+  const contract = normalizeContractBuildings(
+    contractSchema.parse({ ...values, building_ids: [buildingA, buildingB, buildingA] }),
+  );
+  expect(contractBuildingIds(contract)).toEqual([buildingA, buildingB]);
+  expect(contract.building_id).toBe(buildingA);
+  expect(fixedAnnualAmount(contract)).toBe(300000);
+});
+test("en eksisterende bygningsaftale beholder sin bygning", () => {
+  expect(
+    normalizeContractBuildings(contractSchema.parse({ ...values, building_id: buildingA }))
+      .building_ids,
+  ).toEqual([buildingA]);
 });

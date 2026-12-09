@@ -42,6 +42,7 @@ import {
   isActiveContract,
   fixedAnnualAmount,
   createdContractsAnnualAmount,
+  contractBuildingIds,
   type ContractInput,
 } from "@/lib/contracts";
 import { getSignedDownloadUrl } from "@/lib/documents.functions";
@@ -98,7 +99,15 @@ function AgreementsPage() {
     (r) =>
       (kind === "all" || r.kind === kind) &&
       (status === "all" || (status === "open" ? r.status !== "ended" : r.status === status)) &&
-      [r.name, r.contact?.name, r.building?.name, r.unit?.name, r.notes]
+      [
+        r.name,
+        r.contact?.name,
+        ...options.buildings
+          .filter((b) => contractBuildingIds(r).includes(b.id))
+          .map((b) => b.name),
+        r.unit?.name,
+        r.notes,
+      ]
         .filter(Boolean)
         .join(" ")
         .toLocaleLowerCase("da")
@@ -240,7 +249,11 @@ function AgreementsPage() {
             {filtered.map((row) => (
               <tr
                 key={row.id}
-                className={isActiveContract(row, today) ? "bg-success/10 hover:bg-success/15" : "hover:bg-muted/40"}
+                className={
+                  isActiveContract(row, today)
+                    ? "bg-success/10 hover:bg-success/15"
+                    : "hover:bg-muted/40"
+                }
               >
                 <td className="px-4 py-3 max-w-80">
                   <Button
@@ -252,7 +265,12 @@ function AgreementsPage() {
                   </Button>
                   <div className="text-xs text-muted-foreground mt-1">
                     {CONTRACT_KIND_LABEL[row.kind as ContractInput["kind"]]}
-                    {row.building ? ` · ${row.building.name}` : ""}
+                    {contractBuildingIds(row).length
+                      ? ` · ${options.buildings
+                          .filter((b) => contractBuildingIds(row).includes(b.id))
+                          .map((b) => b.name)
+                          .join(", ")}`
+                      : ""}
                     {row.unit ? ` / ${row.unit.name}` : ""}
                   </div>
                 </td>

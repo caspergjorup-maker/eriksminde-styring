@@ -160,6 +160,16 @@
               ],
               "description": "Bygningens UUID; null fjerner tilknytningen."
             },
+            "building_ids": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "description": "UUID'er for alle aftalens bygninger; [] fjerner alle bygninger. Udelad feltet for at bevare tilknytninger."
+            },
             "unit_id": {
               "anyOf": [
                 {
@@ -171,7 +181,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen."
+              "description": "Enhedens UUID. Skal høre til en af aftalens bygninger; null fjerner tilknytningen."
             },
             "parcel_id": {
               "anyOf": [
@@ -402,6 +412,16 @@
               ],
               "description": "Bygningens UUID; null fjerner tilknytningen."
             },
+            "building_ids": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "description": "UUID'er for alle aftalens bygninger; [] fjerner alle bygninger. Udelad feltet for at bevare tilknytninger."
+            },
             "unit_id": {
               "anyOf": [
                 {
@@ -413,7 +433,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen."
+              "description": "Enhedens UUID. Skal høre til en af aftalens bygninger; null fjerner tilknytningen."
             },
             "parcel_id": {
               "anyOf": [

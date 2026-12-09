@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { contractSchema, type ContractInput } from "./contracts";
+import { contractSchema, normalizeContractBuildings, type ContractInput } from "./contracts";
+import { validateContractBuildings } from "./contracts-relations";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Contract = Database["public"]["Tables"]["contracts"]["Row"] & {
@@ -59,18 +60,11 @@ export const createContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => contractSchema.parse(data))
   .handler(async ({ data, context }) => {
-    if (data.unit_id) {
-      const { data: unit, error } = await context.supabase
-        .from("building_units")
-        .select("building_id")
-        .eq("id", data.unit_id)
-        .single();
-      if (error || !unit || unit.building_id !== data.building_id)
-        throw new Error("Enheden skal høre til den valgte bygning.");
-    }
+    const values = normalizeContractBuildings(data);
+    await validateContractBuildings(context.supabase, values);
     const { data: row, error } = await context.supabase
       .from("contracts")
-      .insert({ ...data, created_by: context.userId })
+      .insert({ ...values, created_by: context.userId })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
@@ -80,18 +74,11 @@ export const updateContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: z.uuid(), values: contractSchema }).parse(data))
   .handler(async ({ data, context }) => {
-    if (data.values.unit_id) {
-      const { data: unit, error } = await context.supabase
-        .from("building_units")
-        .select("building_id")
-        .eq("id", data.values.unit_id)
-        .single();
-      if (error || !unit || unit.building_id !== data.values.building_id)
-        throw new Error("Enheden skal høre til den valgte bygning.");
-    }
+    const values = normalizeContractBuildings(data.values);
+    await validateContractBuildings(context.supabase, values);
     const { data: row, error } = await context.supabase
       .from("contracts")
-      .update(data.values)
+      .update(values)
       .eq("id", data.id)
       .select("id")
       .single();

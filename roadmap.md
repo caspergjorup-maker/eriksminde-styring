@@ -17,3 +17,8 @@
 - [x] Gem Fast beløb / Efter forbrug og tilføj valget i appen og Claude
 - [x] Udelad forbrugsaftaler fra faste indtægter i aftaler og relaterede visninger
 - [x] Test og kontrollér oprettelse, rettelse og genåbning
+
+# Flere bygninger pr. aftale
+- [x] Bevar eksisterende tilknytninger og tilføj flervalg i aftaler og Claude
+- [x] Vis samme aftale ved alle valgte bygninger uden at duplikere årsbeløb
+- [x] Test tilknytning, rettelse og genåbning

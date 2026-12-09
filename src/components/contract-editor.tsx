@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,7 @@ import {
   PAYMENT_FREQUENCIES,
   PAYMENT_FREQUENCY_LABEL,
   contractSchema,
+  normalizeContractBuildings,
   installmentAmount,
   type ContractInput,
 } from "@/lib/contracts";
@@ -47,6 +49,7 @@ const empty: ContractInput = {
   notice_months: null,
   status: "active",
   building_id: null,
+  building_ids: [],
   unit_id: null,
   parcel_id: null,
   document_id: null,
@@ -97,7 +100,7 @@ export function ContractEditor({
   onSave: (values: ContractInput) => Promise<void>;
 }) {
   const [values, setValues] = useState<ContractInput>(() =>
-    editing ? contractSchema.parse(editing) : empty,
+    editing ? normalizeContractBuildings(contractSchema.parse(editing)) : empty,
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -273,16 +276,50 @@ export function ContractEditor({
           </div>
           {values.kind === "building" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Choice
-                label="Bygning"
-                value={values.building_id}
-                options={options.buildings}
-                onChange={(v) => setValues((old) => ({ ...old, building_id: v, unit_id: null }))}
-              />
+              <fieldset className="min-w-0 space-y-2">
+                <legend className="text-sm font-medium mb-2">Bygninger</legend>
+                <div className="max-h-48 overflow-y-auto space-y-2 border border-border rounded-md p-3">
+                  {options.buildings.map((building) => (
+                    <Label key={building.id} className="flex items-center gap-2 leading-normal">
+                      <Checkbox
+                        aria-label={building.name}
+                        checked={values.building_ids.includes(building.id)}
+                        onCheckedChange={(checked) =>
+                          setValues((old) => {
+                            const building_ids =
+                              checked === true
+                                ? [...old.building_ids, building.id]
+                                : old.building_ids.filter((id) => id !== building.id);
+                            const unit = options.units.find((u) => u.id === old.unit_id);
+                            return {
+                              ...old,
+                              building_ids,
+                              building_id: building_ids[0] ?? null,
+                              unit_id:
+                                unit?.building_id && building_ids.includes(unit.building_id)
+                                  ? old.unit_id
+                                  : null,
+                            };
+                          })
+                        }
+                      />
+                      {building.name}
+                    </Label>
+                  ))}
+                  {options.buildings.length === 0 && (
+                    <p className="text-sm text-muted-foreground">Ingen bygninger endnu</p>
+                  )}
+                </div>
+              </fieldset>
               <Choice
                 label="Enhed"
                 value={values.unit_id}
-                options={options.units.filter((u) => u.building_id === values.building_id)}
+                options={options.units
+                  .filter((u) => u.building_id && values.building_ids.includes(u.building_id))
+                  .map((u) => ({
+                    id: u.id,
+                    name: `${options.buildings.find((b) => b.id === u.building_id)?.name ?? ""} · ${u.name}`,
+                  }))}
                 onChange={(v) => patch("unit_id", v)}
               />
             </div>

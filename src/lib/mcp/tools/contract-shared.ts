@@ -1,6 +1,7 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { contractSchema, type ContractInput } from "@/lib/contracts";
+import { contractSchema, normalizeContractBuildings, type ContractInput } from "@/lib/contracts";
+import { validateContractBuildings } from "@/lib/contracts-relations";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -36,8 +37,13 @@ export const contractFields = {
     "created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended.",
   ),
   building_id: fields.building_id.describe("Bygningens UUID; null fjerner tilknytningen."),
+  building_ids: fields.building_ids
+    .removeDefault()
+    .describe(
+      "UUID'er for alle aftalens bygninger; [] fjerner alle bygninger. Udelad feltet for at bevare tilknytninger.",
+    ),
   unit_id: fields.unit_id.describe(
-    "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen.",
+    "Enhedens UUID. Skal høre til en af aftalens bygninger; null fjerner tilknytningen.",
   ),
   parcel_id: fields.parcel_id.describe("Matriklens UUID; null fjerner tilknytningen."),
   document_id: fields.document_id.describe(
@@ -63,6 +69,7 @@ export const optionalContractFields = {
   notice_months: contractFields.notice_months.optional(),
   status: contractFields.status.optional(),
   building_id: contractFields.building_id.optional(),
+  building_ids: contractFields.building_ids.optional(),
   unit_id: contractFields.unit_id.optional(),
   parcel_id: contractFields.parcel_id.optional(),
   document_id: contractFields.document_id.optional(),
@@ -85,7 +92,7 @@ function validate(values: unknown): ContractInput {
   const parsed = contractSchema.safeParse(values);
   if (!parsed.success)
     throw new ToolError(parsed.error.issues[0]?.message ?? "Kontroller aftalens oplysninger.");
-  return parsed.data;
+  return normalizeContractBuildings(parsed.data);
 }
 export function prepareContractCreate(input: unknown): ContractInput {
   const parsed = contractCreateSchema.safeParse(input);
@@ -112,6 +119,13 @@ export function prepareContractCreate(input: unknown): ContractInput {
     deposit: 0,
     notes: null,
     ...Object.fromEntries(Object.entries(parsed.data).filter(([, value]) => value !== undefined)),
+    ...(parsed.data.building_ids !== undefined
+      ? {
+          building_id: parsed.data.building_ids.includes(parsed.data.building_id ?? "")
+            ? parsed.data.building_id
+            : (parsed.data.building_ids[0] ?? null),
+        }
+      : {}),
   });
 }
 export function prepareContractUpdate(existing: unknown, input: unknown) {
@@ -123,19 +137,23 @@ export function prepareContractUpdate(existing: unknown, input: unknown) {
   ) as Partial<ContractInput>;
   if (!Object.keys(patch).length) throw new ToolError("Angiv mindst ét felt, der skal opdateres.");
   const current = validate(existing);
+  if (patch.building_ids !== undefined) {
+    patch.building_ids = [...new Set(patch.building_ids)];
+    const primary = patch.building_id === undefined ? current.building_id : patch.building_id;
+    patch.building_id =
+      primary && patch.building_ids.includes(primary) ? primary : (patch.building_ids[0] ?? null);
+  } else if (patch.building_id !== undefined) {
+    patch.building_ids = patch.building_id ? [patch.building_id] : [];
+  }
   const merged = validate({ ...current, ...patch });
   return { patch, merged };
 }
 export async function validateContractUnit(sb: SupabaseClient<Database>, values: ContractInput) {
-  if (!values.unit_id) return;
-  const { data, error } = await sb
-    .from("building_units")
-    .select("building_id")
-    .eq("id", values.unit_id)
-    .maybeSingle();
-  if (error) throw new ToolError(error.message);
-  if (!data || data.building_id !== values.building_id)
-    throw new ToolError("Enheden skal høre til den valgte bygning.");
+  try {
+    await validateContractBuildings(sb, values);
+  } catch (error) {
+    throw new ToolError(error instanceof Error ? error.message : "Kontroller bygningerne.");
+  }
 }
 export const contractWriteAnnotations = {
   readOnlyHint: false,

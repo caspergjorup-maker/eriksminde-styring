@@ -47,6 +47,7 @@ export const contractSchema = z
     notice_months: z.number().int().min(0).max(120).nullable(),
     status: z.enum(CONTRACT_STATUSES),
     building_id: z.uuid().nullable(),
+    building_ids: z.array(z.uuid()).max(100).default([]),
     unit_id: z.uuid().nullable(),
     parcel_id: z.uuid().nullable(),
     document_id: z.uuid().nullable(),
@@ -60,6 +61,28 @@ export const contractSchema = z
     path: ["contract_end"],
   });
 export type ContractInput = z.infer<typeof contractSchema>;
+export function contractBuildingIds(contract: {
+  building_id?: string | null;
+  building_ids?: string[];
+}): string[] {
+  return [
+    ...new Set(
+      contract.building_ids?.length
+        ? contract.building_ids
+        : contract.building_id
+          ? [contract.building_id]
+          : [],
+    ),
+  ];
+}
+export function normalizeContractBuildings(values: ContractInput): ContractInput {
+  const building_ids = contractBuildingIds(values);
+  const building_id =
+    values.building_id && building_ids.includes(values.building_id)
+      ? values.building_id
+      : (building_ids[0] ?? null);
+  return { ...values, building_ids, building_id };
+}
 export function fixedAnnualAmount(contract: {
   billing_form?: unknown;
   annual_amount: unknown;

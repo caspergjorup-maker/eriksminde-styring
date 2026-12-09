@@ -98,3 +98,36 @@ test("Claude kan ændre afregningsform uden at ændre øvrige aftaleoplysninger"
     "usage",
   );
 });
+const buildingA = "11111111-1111-4111-8111-111111111111";
+const buildingB = "22222222-2222-4222-8222-222222222222";
+test("Claude kan oprette med flere bygninger", () => {
+  const created = prepareContractCreate({
+    name: "Fælles leje",
+    kind: "building",
+    annual_amount: 60000,
+    building_ids: [buildingA, buildingB],
+  });
+  expect(created.building_ids).toEqual([buildingA, buildingB]);
+  expect(created.building_id).toBe(buildingA);
+});
+test("Claude bevarer bygninger ved andre rettelser og kan tilføje eller fjerne dem", () => {
+  const created = prepareContractCreate({
+    name: "Fælles leje",
+    kind: "building",
+    annual_amount: 60000,
+    building_ids: [buildingA, buildingB],
+  });
+  expect(prepareContractUpdate(created, { notes: "Fælles aftale" }).merged.building_ids).toEqual([
+    buildingA,
+    buildingB,
+  ]);
+  const changed = prepareContractUpdate(created, { building_ids: [buildingB] });
+  expect(changed.patch).toEqual({ building_ids: [buildingB], building_id: buildingB });
+  const cleared = prepareContractUpdate(created, { building_ids: [] });
+  expect(cleared.merged.building_ids).toEqual([]);
+  expect(cleared.merged.building_id).toBeNull();
+});
+test("Claude kan stadig bruge det gamle enkeltbygningsfelt", () => {
+  const changed = prepareContractUpdate(current, { building_id: buildingB });
+  expect(changed.merged.building_ids).toEqual([buildingB]);
+});

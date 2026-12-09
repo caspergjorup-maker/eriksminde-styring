@@ -561,6 +561,7 @@ export type Database = {
           area_ha: number | null
           billing_form: string
           building_id: string | null
+          building_ids: string[]
           contact_id: string | null
           contract_end: string | null
           contract_start: string | null
@@ -587,6 +588,7 @@ export type Database = {
           area_ha?: number | null
           billing_form?: string
           building_id?: string | null
+          building_ids?: string[]
           contact_id?: string | null
           contract_end?: string | null
           contract_start?: string | null
@@ -612,6 +614,7 @@ export type Database = {
           area_ha?: number | null
           billing_form?: string
           building_id?: string | null
+          building_ids?: string[]
           contact_id?: string | null
           contract_end?: string | null
           contract_start?: string | null

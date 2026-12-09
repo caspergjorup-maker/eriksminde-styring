@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
-import { fixedAnnualAmount } from "./contracts";
+import { fixedAnnualAmount, contractBuildingIds } from "./contracts";
 
 export const BUILDING_TYPES = [
   "stuehus",
@@ -175,16 +175,26 @@ export const listBuildings = createServerFn({ method: "GET" })
 export const listBuildingsWithLeases = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<BuildingWithLease[]> => {
-    const { data, error } = await context.supabase
-      .from("buildings")
-      .select(
-        `${BUILDING_COLS}, contracts!contracts_building_id_fkey(id, annual_amount, billing_form, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id, name, phone, email))`,
-      )
-      .order("building_nr", { nullsFirst: false });
+    const [{ data, error }, contracts] = await Promise.all([
+      context.supabase
+        .from("buildings")
+        .select(BUILDING_COLS)
+        .order("building_nr", { nullsFirst: false }),
+      context.supabase
+        .from("contracts")
+        .select(
+          "id, building_id, building_ids, annual_amount, billing_form, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id,name,phone,email)",
+        )
+        .neq("status", "ended")
+        .neq("status", "vacant")
+        .order("id")
+        .limit(1000),
+    ]);
     if (error) throw new Error(error.message);
+    if (contracts.error) throw new Error(contracts.error.message);
     return (data ?? []).map((r: Record<string, unknown>) => {
-      const leases = ((r.contracts as Array<Record<string, unknown>> | null) ?? []).filter(
-        (l) => l.status !== "ended" && l.status !== "vacant",
+      const leases = (contracts.data ?? []).filter((l) =>
+        contractBuildingIds(l).includes(String(r.id)),
       );
       // pick lease with farthest contract_end (latest); fallback first
       const sorted = [...leases].sort((a, b) => {
@@ -208,9 +218,7 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
             tenant: (l.tenant as BuildingMapTenant | null) ?? null,
           }
         : null;
-      const { contracts: _omit, ...building } = r as Record<string, unknown>;
-      void _omit;
-      return { ...(building as unknown as Building), lease };
+      return { ...(r as unknown as Building), lease };
     });
   });
 
@@ -248,7 +256,7 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("contracts")
       .select(
-        "id, created_by, building_id, unit_id, contact_id, annual_amount, billing_form, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
+        "id, created_by, building_id, building_ids, unit_id, contact_id, annual_amount, billing_form, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
       )
       .eq("kind", "building")
       .neq("status", "ended")
@@ -256,6 +264,11 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
       .order("contract_end", { ascending: true, nullsFirst: false })
       .limit(1000);
     if (error) throw new Error(error.message);
+    const buildingIds = [...new Set((data ?? []).flatMap(contractBuildingIds))];
+    const names = buildingIds.length
+      ? await context.supabase.from("buildings").select("id,name").in("id", buildingIds).limit(1000)
+      : { data: [], error: null };
+    if (names.error) throw new Error(names.error.message);
     const creators = await resolveCreatorNames(
       context.supabase,
       (data ?? []).map((r) => (r as { created_by?: string | null }).created_by),
@@ -264,7 +277,11 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
       id: r.id,
       created_by_name: creators.get((r as { created_by?: string | null }).created_by ?? "") ?? null,
       building_id: r.building_id,
-      building_name: (r.buildings as { name?: string } | null)?.name ?? null,
+      building_name:
+        names.data
+          ?.filter((b) => contractBuildingIds(r).includes(b.id))
+          .map((b) => b.name)
+          .join(", ") || null,
       unit_id: (r as { unit_id?: string | null }).unit_id ?? null,
       unit_name: (r.building_units as { name?: string } | null)?.name ?? null,
       tenant_id: r.contact_id,

@@ -3,6 +3,7 @@ import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, json } from "../supabase";
 import { farmTableSchema } from "./read-data";
+import { contractBuildingIds } from "@/lib/contracts";
 
 export default defineTool({
   name: "get_record",
@@ -42,9 +43,16 @@ export default defineTool({
     };
 
     if (table === "buildings") {
+      const contracts = await sb
+        .from("contracts")
+        .select("*")
+        .or(`building_id.eq.${id},building_ids.cs.{${id}}`)
+        .order("id")
+        .limit(500);
+      if (contracts.error) throw new ToolError(contracts.error.message);
+      related["contracts"] = contracts.data ?? [];
       await Promise.all([
         add("units", "building_units", "building_id", id),
-        add("contracts", "contracts", "building_id", id),
         add("maintenance_tasks", "maintenance_tasks", "building_id", id),
       ]);
     } else if (table === "fields") {
@@ -94,6 +102,7 @@ export default defineTool({
       await add("contracts", "contracts", "unit_id", id);
     } else if (table === "contracts") {
       await Promise.all([
+        addIn("buildings", "buildings", "id", contractBuildingIds(record)),
         add("parcels", "parcels", "contract_id", id),
         add("hunting_records", "hunting_records", "contract_id", id),
         record.contact_id ? add("contact", "contacts", "id", record.contact_id) : Promise.resolve(),

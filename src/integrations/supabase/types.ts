@@ -555,6 +555,118 @@ export type Database = {
         }
         Relationships: []
       }
+      contracts: {
+        Row: {
+          annual_amount: number
+          area_ha: number | null
+          building_id: string | null
+          contact_id: string | null
+          contract_end: string | null
+          contract_start: string | null
+          created_at: string
+          created_by: string | null
+          deposit: number
+          document_id: string | null
+          id: string
+          kind: string
+          name: string
+          next_invoice_date: string | null
+          notes: string | null
+          notice_months: number | null
+          parcel_id: string | null
+          payment_frequency: string
+          price_per_ha: number | null
+          status: string
+          unit_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          annual_amount?: number
+          area_ha?: number | null
+          building_id?: string | null
+          contact_id?: string | null
+          contract_end?: string | null
+          contract_start?: string | null
+          created_at?: string
+          created_by?: string | null
+          deposit?: number
+          document_id?: string | null
+          id?: string
+          kind?: string
+          name: string
+          next_invoice_date?: string | null
+          notes?: string | null
+          notice_months?: number | null
+          parcel_id?: string | null
+          payment_frequency?: string
+          price_per_ha?: number | null
+          status?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          annual_amount?: number
+          area_ha?: number | null
+          building_id?: string | null
+          contact_id?: string | null
+          contract_end?: string | null
+          contract_start?: string | null
+          created_at?: string
+          created_by?: string | null
+          deposit?: number
+          document_id?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          next_invoice_date?: string | null
+          notes?: string | null
+          notice_months?: number | null
+          parcel_id?: string | null
+          payment_frequency?: string
+          price_per_ha?: number | null
+          status?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_building_id_fkey"
+            columns: ["building_id"]
+            isOneToOne: false
+            referencedRelation: "buildings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_parcel_id_fkey"
+            columns: ["parcel_id"]
+            isOneToOne: false
+            referencedRelation: "parcels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "building_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_links: {
         Row: {
           created_at: string
@@ -982,6 +1094,7 @@ export type Database = {
       }
       hunting_records: {
         Row: {
+          contract_id: string | null
           created_at: string
           harvested: number | null
           id: string
@@ -993,6 +1106,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          contract_id?: string | null
           created_at?: string
           harvested?: number | null
           id?: string
@@ -1003,6 +1117,7 @@ export type Database = {
           species?: string | null
         }
         Update: {
+          contract_id?: string | null
           created_at?: string
           harvested?: number | null
           id?: string
@@ -1013,6 +1128,13 @@ export type Database = {
           species?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "hunting_records_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hunting_records_lease_id_fkey"
             columns: ["lease_id"]
@@ -1318,6 +1440,7 @@ export type Database = {
       }
       parcels: {
         Row: {
+          contract_id: string | null
           created_at: string
           custom_geometry: Json | null
           ejerlav: string
@@ -1332,6 +1455,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          contract_id?: string | null
           created_at?: string
           custom_geometry?: Json | null
           ejerlav?: string
@@ -1345,6 +1469,7 @@ export type Database = {
           use_type?: string | null
         }
         Update: {
+          contract_id?: string | null
           created_at?: string
           custom_geometry?: Json | null
           ejerlav?: string
@@ -1358,6 +1483,13 @@ export type Database = {
           use_type?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "parcels_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "parcels_land_lease_id_fkey"
             columns: ["land_lease_id"]

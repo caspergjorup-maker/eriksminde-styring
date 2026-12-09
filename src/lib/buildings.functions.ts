@@ -35,12 +35,7 @@ export const BUILDING_TYPE_COLOR: Record<BuildingType, string> = {
   garage: "#8A9A8C",
 };
 
-export const LEASE_STATUSES = [
-  "active",
-  "pending_payment",
-  "expiring_soon",
-  "vacant",
-] as const;
+export const LEASE_STATUSES = ["active", "pending_payment", "expiring_soon", "vacant"] as const;
 export type LeaseStatus = (typeof LEASE_STATUSES)[number];
 
 export type Building = {
@@ -80,7 +75,11 @@ export type Building = {
   wall_color: string | null;
 };
 
-export const BUILDING_CONDITIONS = ["god", "vedligeholdelse_nødvendig", "renovering_nødvendig"] as const;
+export const BUILDING_CONDITIONS = [
+  "god",
+  "vedligeholdelse_nødvendig",
+  "renovering_nødvendig",
+] as const;
 export type BuildingCondition = (typeof BUILDING_CONDITIONS)[number];
 
 export const ROOF_TYPES = ["fladt", "saddeltag", "pulttag", "valmtag", "skur_tag"] as const;
@@ -158,18 +157,6 @@ const buildingInput = z.object({
   map_angle: z.number().min(-180).max(180).nullable(),
 });
 
-const leaseInput = z.object({
-  building_id: z.string().uuid().nullable(),
-  unit_id: z.string().uuid().nullable().optional(),
-  tenant_id: z.string().uuid().nullable(),
-  monthly_rent: z.number().min(0).max(10_000_000),
-  deposit: z.number().min(0).max(10_000_000),
-  contract_start: z.string().nullable(),
-  contract_end: z.string().nullable(),
-  status: z.enum(LEASE_STATUSES),
-  notes: z.string().trim().max(2000).nullable(),
-});
-
 const BUILDING_COLS =
   "id, name, type, description, building_nr, map_color, map_section, map_x, map_y, map_w, map_h, map_shape, map_angle, build_year, area_m2_gross, area_m2_net, floors, condition, last_inspection, lease_status, lease_status_note, estimated_monthly_rent, has_electricity, has_water, has_heating, heating_type, has_sewage, has_internet, parcel_id, internal_notes, height_m, roof_type, roof_color, wall_color";
 
@@ -190,12 +177,14 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("buildings")
       .select(
-        `${BUILDING_COLS}, building_leases(id, monthly_rent, deposit, contract_start, contract_end, status, tenant:contacts!building_leases_tenant_id_fkey(id, name, phone, email))`,
+        `${BUILDING_COLS}, contracts!contracts_building_id_fkey(id, annual_amount, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id, name, phone, email))`,
       )
       .order("building_nr", { nullsFirst: false });
     if (error) throw new Error(error.message);
     return (data ?? []).map((r: Record<string, unknown>) => {
-      const leases = (r.building_leases as Array<Record<string, unknown>> | null) ?? [];
+      const leases = ((r.contracts as Array<Record<string, unknown>> | null) ?? []).filter(
+        (l) => l.status !== "ended" && l.status !== "vacant",
+      );
       // pick lease with farthest contract_end (latest); fallback first
       const sorted = [...leases].sort((a, b) => {
         const ae = a.contract_end as string | null;
@@ -208,15 +197,15 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
       const lease: BuildingMapLease | null = l
         ? {
             id: l.id as string,
-            monthly_rent: Number(l.monthly_rent ?? 0),
+            monthly_rent: Number(l.annual_amount ?? 0) / 12,
             deposit: Number(l.deposit ?? 0),
             contract_start: (l.contract_start as string | null) ?? null,
             contract_end: (l.contract_end as string | null) ?? null,
-            status: ((l.status as LeaseStatus) ?? "active"),
+            status: (l.status as LeaseStatus) ?? "active",
             tenant: (l.tenant as BuildingMapTenant | null) ?? null,
           }
         : null;
-      const { building_leases: _omit, ...building } = r as Record<string, unknown>;
+      const { contracts: _omit, ...building } = r as Record<string, unknown>;
       void _omit;
       return { ...(building as unknown as Building), lease };
     });
@@ -254,11 +243,15 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<BuildingLease[]> => {
     const { data, error } = await context.supabase
-      .from("building_leases")
+      .from("contracts")
       .select(
-        "id, created_by, building_id, unit_id, tenant_id, monthly_rent, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:tenant_id(name)",
+        "id, created_by, building_id, unit_id, contact_id, annual_amount, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
       )
-      .order("contract_end", { ascending: true, nullsFirst: false });
+      .eq("kind", "building")
+      .neq("status", "ended")
+      .neq("status", "vacant")
+      .order("contract_end", { ascending: true, nullsFirst: false })
+      .limit(1000);
     if (error) throw new Error(error.message);
     const creators = await resolveCreatorNames(
       context.supabase,
@@ -271,43 +264,15 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
       building_name: (r.buildings as { name?: string } | null)?.name ?? null,
       unit_id: (r as { unit_id?: string | null }).unit_id ?? null,
       unit_name: (r.building_units as { name?: string } | null)?.name ?? null,
-      tenant_id: r.tenant_id,
+      tenant_id: r.contact_id,
       tenant_name: (r.contacts as { name?: string } | null)?.name ?? null,
-      monthly_rent: Number(r.monthly_rent ?? 0),
+      monthly_rent: Number(r.annual_amount ?? 0) / 12,
       deposit: Number(r.deposit ?? 0),
       contract_start: r.contract_start,
       contract_end: r.contract_end,
       status: (r.status ?? "active") as LeaseStatus,
       notes: r.notes,
     }));
-  });
-
-export const createBuildingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => leaseInput.parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("building_leases").insert(data);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const updateBuildingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).and(leaseInput).parse(d))
-  .handler(async ({ data, context }) => {
-    const { id, ...rest } = data;
-    const { error } = await context.supabase.from("building_leases").update(rest).eq("id", id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const deleteBuildingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("building_leases").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
   });
 
 export type TenantOption = { id: string; name: string };

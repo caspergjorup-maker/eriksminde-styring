@@ -72,6 +72,7 @@ import {
   type EntityType,
 } from "@/lib/documents.functions";
 import { listAllContacts, type Contact } from "@/lib/contacts.functions";
+import { listContracts } from "@/lib/contracts.functions";
 import { listBuildings } from "@/lib/buildings.functions";
 import { listMachines, type MachineRow } from "@/lib/machines.functions";
 import { listFields, type FieldListItem } from "@/lib/fields.functions";
@@ -84,6 +85,7 @@ type EntityOption = {
 
 type EntityList = {
   contact: EntityOption[];
+  contract: EntityOption[];
   building: EntityOption[];
   building_unit: EntityOption[];
   machine: EntityOption[];
@@ -159,6 +161,8 @@ export function DocumentsPage() {
   const listMachinesFn = useServerFn(listMachines);
   const listFieldsFn = useServerFn(listFields);
   const listParcelsFn = useServerFn(listParcels);
+  const listContractsFn = useServerFn(listContracts);
+  const { data: contracts } = useQuery({ queryKey: ["contracts"], queryFn: () => listContractsFn() });
 
   const { data: documents, isLoading } = useQuery({
     queryKey: ["documents"],
@@ -192,19 +196,20 @@ export function DocumentsPage() {
 
   const entityLists: EntityList = useMemo(
     () => ({
+      contract: (contracts ?? []).map((c) => ({ id: c.id, name: c.name })),
       contact: (contacts ?? []).map((c) => ({ id: c.id, name: c.name })),
       building: (buildings ?? []).map((b) => ({ id: b.id, name: b.name })),
       building_unit: [],
       machine: (machines ?? []).map((m) => ({ id: m.id, name: m.name })),
       field: (fields ?? []).map((f) => ({ id: f.id, name: f.name })),
       parcel: (parcels ?? []).map((p) => ({ id: p.id, name: `${p.ejerlav} ${p.matrikel_id}` })),
-      land_lease: [],
-      building_lease: [],
-      hunting_lease: [],
+      land_lease: (contracts ?? []).filter((c) => c.kind === "land").map((c) => ({ id: c.id, name: c.name })),
+      building_lease: (contracts ?? []).filter((c) => c.kind === "building").map((c) => ({ id: c.id, name: c.name })),
+      hunting_lease: (contracts ?? []).filter((c) => c.kind === "hunting").map((c) => ({ id: c.id, name: c.name })),
       task: [],
       maintenance_task: [],
     }),
-    [contacts, buildings, machines, fields, parcels],
+    [contacts, contracts, buildings, machines, fields, parcels],
   );
 
   const filters = useTableFilters({
@@ -333,22 +338,10 @@ export function DocumentsPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                {DOCUMENT_COLUMNS.map((col) => (
-                  <th
-                    key={col.key}
-                    className="px-3 py-2.5 text-left font-medium text-muted-foreground"
-                  >
-                    {col.sortable ? (
-                      <SortableHeader
-                        label={col.label}
-                        sortKey={col.key}
-                        sort={filters.state.sort}
-                        onToggle={filters.toggleSort}
-                      />
-                    ) : (
-                      col.label
-                    )}
-                  </th>
+                {DOCUMENT_COLUMNS.map((col) => col.sortable ? (
+                  <SortableHeader key={col.key} label={col.label} sortKey={col.key} sort={filters.state.sort} onToggle={filters.toggleSort} className="px-3 py-2.5 text-muted-foreground" />
+                ) : (
+                  <th key={col.key} className="px-3 py-2.5 text-left font-medium text-muted-foreground">{col.label}</th>
                 ))}
               </tr>
             </thead>

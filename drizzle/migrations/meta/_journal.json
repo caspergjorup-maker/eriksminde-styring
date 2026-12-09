@@ -50,6 +50,13 @@
       "when": 1796485026827,
       "tag": "0006_allow_text_only_farm_guides",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796851538241,
+      "tag": "0007_unified_contracts",
+      "breakpoints": true
     }
   ]
 }

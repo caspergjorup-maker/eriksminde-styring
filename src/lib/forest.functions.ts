@@ -160,16 +160,6 @@ const activityInput = z.object({
   notes: z.string().trim().max(2000).nullable().optional(),
 });
 
-const leaseInput = z.object({
-  name: z.string().trim().min(1).max(120),
-  tenant_id: z.string().uuid().nullable().optional(),
-  area_ha: z.number().min(0).max(100000).nullable().optional(),
-  annual_fee: z.number().min(0).max(100_000_000).nullable().optional(),
-  contract_start: z.string().nullable().optional(),
-  contract_end: z.string().nullable().optional(),
-  notes: z.string().trim().max(2000).nullable().optional(),
-});
-
 const recordInput = z.object({
   lease_id: z.string().uuid().nullable().optional(),
   season: z.string().trim().max(20).nullable().optional(),
@@ -192,10 +182,7 @@ function nullify<T extends Record<string, unknown>>(o: T): T {
 export const listForestParcels = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ForestParcelRow[]> => {
-    const { data, error } = await context.supabase
-      .from("forest_parcels")
-      .select("*")
-      .order("name");
+    const { data, error } = await context.supabase.from("forest_parcels").select("*").order("name");
     if (error) throw new Error(error.message);
     return (data ?? []) as ForestParcelRow[];
   });
@@ -234,10 +221,7 @@ export const deleteForestParcel = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("forest_parcels")
-      .delete()
-      .eq("id", data.id);
+    const { error } = await context.supabase.from("forest_parcels").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -299,10 +283,7 @@ export const deleteForestActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("forest_activities")
-      .delete()
-      .eq("id", data.id);
+    const { error } = await context.supabase.from("forest_activities").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -313,9 +294,11 @@ export const listHuntingLeases = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<HuntingLeaseRow[]> => {
     const { data, error } = await context.supabase
-      .from("hunting_leases")
-      .select("*, contacts(name)")
-      .order("name");
+      .from("contracts")
+      .select("*, contacts:contact_id(name)")
+      .eq("kind", "hunting")
+      .order("name")
+      .limit(1000);
     if (error) throw new Error(error.message);
     const creators = await resolveCreatorNames(
       context.supabase,
@@ -327,53 +310,13 @@ export const listHuntingLeases = createServerFn({ method: "GET" })
       };
       return {
         ...rest,
+        tenant_id: r.contact_id,
+        annual_fee: r.annual_amount,
         tenant_name: contacts?.name ?? null,
         created_by_name:
           creators.get((r as { created_by?: string | null }).created_by ?? "") ?? null,
       };
     }) as HuntingLeaseRow[];
-  });
-
-export const createHuntingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => leaseInput.parse(data))
-  .handler(async ({ data, context }) => {
-    const { error, data: row } = await context.supabase
-      .from("hunting_leases")
-      .insert(nullify(data))
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return row;
-  });
-
-export const updateHuntingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
-    z.object({ id: z.string().uuid() }).and(leaseInput).parse(data),
-  )
-  .handler(async ({ data, context }) => {
-    const { id, ...rest } = data;
-    const { error, data: row } = await context.supabase
-      .from("hunting_leases")
-      .update(nullify(rest))
-      .eq("id", id)
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return row;
-  });
-
-export const deleteHuntingLease = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("hunting_leases")
-      .delete()
-      .eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
   });
 
 // ============ HUNTING RECORDS ============
@@ -383,14 +326,14 @@ export const listHuntingRecords = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<HuntingRecordRow[]> => {
     const { data, error } = await context.supabase
       .from("hunting_records")
-      .select("*, hunting_leases(name)")
+      .select("*, contracts:contract_id(name)")
       .order("season", { ascending: false, nullsFirst: false });
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => {
-      const { hunting_leases, ...rest } = r as typeof r & {
-        hunting_leases?: { name: string } | null;
+      const { contracts, ...rest } = r as typeof r & {
+        contracts?: { name: string } | null;
       };
-      return { ...rest, lease_name: hunting_leases?.name ?? null };
+      return { ...rest, lease_id: r.contract_id, lease_name: contracts?.name ?? null };
     }) as HuntingRecordRow[];
   });
 
@@ -400,7 +343,12 @@ export const createHuntingRecord = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error, data: row } = await context.supabase
       .from("hunting_records")
-      .insert(nullify(data))
+      .insert(
+        nullify({
+          ...Object.fromEntries(Object.entries(data).filter(([key]) => key !== "lease_id")),
+          contract_id: data.lease_id ?? null,
+        }),
+      )
       .select()
       .single();
     if (error) throw new Error(error.message);
@@ -416,7 +364,12 @@ export const updateHuntingRecord = createServerFn({ method: "POST" })
     const { id, ...rest } = data;
     const { error, data: row } = await context.supabase
       .from("hunting_records")
-      .update(nullify(rest))
+      .update(
+        nullify({
+          ...Object.fromEntries(Object.entries(rest).filter(([key]) => key !== "lease_id")),
+          contract_id: rest.lease_id ?? null,
+        }),
+      )
       .eq("id", id)
       .select()
       .single();
@@ -428,10 +381,7 @@ export const deleteHuntingRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("hunting_records")
-      .delete()
-      .eq("id", data.id);
+    const { error } = await context.supabase.from("hunting_records").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

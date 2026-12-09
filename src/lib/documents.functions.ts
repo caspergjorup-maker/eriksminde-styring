@@ -33,6 +33,7 @@ export const CATEGORY_LABELS: Record<DocumentCategory, string> = {
 
 export const ENTITY_TYPES = [
   "contact",
+  "contract",
   "building",
   "building_unit",
   "machine",
@@ -48,6 +49,7 @@ export type EntityType = (typeof ENTITY_TYPES)[number];
 
 export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
   contact: "Kontakt",
+  contract: "Aftale",
   building: "Bygning",
   building_unit: "Lejemål",
   machine: "Maskine",

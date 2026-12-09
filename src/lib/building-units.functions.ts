@@ -3,11 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export const UNIT_LEASE_STATUSES = [
-  "udlejet",
-  "ledig",
-  "intern_brug",
-] as const;
+export const UNIT_LEASE_STATUSES = ["udlejet", "ledig", "intern_brug"] as const;
 export type UnitLeaseStatus = (typeof UNIT_LEASE_STATUSES)[number];
 
 export const UNIT_LEASE_STATUS_LABEL: Record<UnitLeaseStatus, string> = {
@@ -91,19 +87,24 @@ const geometrySchema = z.union([
   }),
 ]);
 
-function pickLease(rows: Array<Record<string, unknown>> | null | undefined): UnitLeaseSummary | null {
+function pickLease(
+  rows: Array<Record<string, unknown>> | null | undefined,
+): UnitLeaseSummary | null {
   if (!rows || rows.length === 0) return null;
-  const sorted = [...rows].sort((a, b) => {
-    const ae = a.contract_end as string | null;
-    const be = b.contract_end as string | null;
-    if (!ae) return 1;
-    if (!be) return -1;
-    return be.localeCompare(ae);
-  });
+  const sorted = rows
+    .filter((r) => r.status !== "ended" && r.status !== "vacant")
+    .sort((a, b) => {
+      const ae = a.contract_end as string | null;
+      const be = b.contract_end as string | null;
+      if (!ae) return 1;
+      if (!be) return -1;
+      return be.localeCompare(ae);
+    });
   const l = sorted[0];
+  if (!l) return null;
   return {
     id: l.id as string,
-    monthly_rent: Number(l.monthly_rent ?? 0),
+    monthly_rent: Number(l.annual_amount ?? 0) / 12,
     deposit: Number(l.deposit ?? 0),
     contract_start: (l.contract_start as string | null) ?? null,
     contract_end: (l.contract_end as string | null) ?? null,
@@ -118,15 +119,15 @@ export const listBuildingUnits = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("building_units")
       .select(
-        "*, building_leases(id, monthly_rent, deposit, contract_start, contract_end, status, tenant:contacts!building_leases_tenant_id_fkey(id,name,phone,email))",
+        "*, contracts!contracts_unit_id_fkey(id, annual_amount, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id,name,phone,email))",
       )
       .order("name");
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => {
-      const { building_leases, ...rest } = r as typeof r & {
-        building_leases?: Array<Record<string, unknown>> | null;
+      const { contracts, ...rest } = r as typeof r & {
+        contracts?: Array<Record<string, unknown>> | null;
       };
-      return { ...(rest as unknown as BuildingUnit), lease: pickLease(building_leases ?? null) };
+      return { ...(rest as unknown as BuildingUnit), lease: pickLease(contracts ?? null) };
     });
   });
 
@@ -144,7 +145,10 @@ export const updateBuildingUnit = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).and(unitInput).parse(d))
   .handler(async ({ data, context }) => {
     const { id, ...rest } = data;
-    const { error } = await context.supabase.from("building_units").update(rest as never).eq("id", id);
+    const { error } = await context.supabase
+      .from("building_units")
+      .update(rest as never)
+      .eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

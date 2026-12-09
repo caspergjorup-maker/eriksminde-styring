@@ -92,12 +92,6 @@ function Badge({
   );
 }
 
-function contractKindToPath(kind: "land" | "building" | "hunting") {
-  if (kind === "land") return "/landbrugsjord";
-  if (kind === "building") return "/bygninger";
-  return "/jagtleje";
-}
-
 function DashboardPage() {
   const fetchSummary = useServerFn(getDashboardSummary);
   const fetchBank = useServerFn(getDineroBank);
@@ -159,11 +153,7 @@ function DashboardPage() {
                 ? `${daysUntil(data.nextContractEnd) ?? 0} dage`
                 : "Ingen registreret"
           }
-          to={
-            data?.upcomingContracts && data.upcomingContracts.length > 0
-              ? contractKindToPath(data.upcomingContracts[0].kind)
-              : "/landbrugsjord"
-          }
+          to="/aftaler"
         />
       </div>
 
@@ -176,16 +166,10 @@ function DashboardPage() {
             {(data?.upcomingContracts ?? []).map((c) => {
               const days = daysUntil(c.contract_end) ?? 0;
               const tone = days < 30 ? "red" : days < 60 ? "yellow" : "blue";
-              const to =
-                c.kind === "land"
-                  ? "/landbrugsjord"
-                  : c.kind === "building"
-                    ? "/bygninger"
-                    : "/jagtleje";
               return (
                 <Link
                   key={c.id}
-                  to={to}
+                  to="/aftaler"
                   className="flex items-center justify-between py-1.5 -mx-2 px-2 rounded-md hover:bg-muted/60 transition-colors"
                 >
                   <div>
@@ -201,7 +185,7 @@ function DashboardPage() {
             {(data?.pendingBuildingLeases ?? []).map((p) => (
               <Link
                 key={`pend-${p.id}`}
-                to="/bygninger"
+                to="/aftaler"
                 className="flex items-center justify-between py-1.5 -mx-2 px-2 rounded-md hover:bg-muted/60 transition-colors"
               >
                 <div>

@@ -3,14 +3,13 @@ import { z } from "zod";
 import { supabaseForUser, json } from "../supabase";
 
 export const TABLES = {
+  contracts:
+    "Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart",
   fields: "Marker (areal, afgrøde, forpagtningsareal)",
   parcels: "Matrikler",
   field_parcels: "Kobling mellem marker og matrikler",
-  land_leases: "Forpagtningsaftaler for jord",
   buildings: "Bygninger og udlejningspotentiale",
   building_units: "Bygningsenheder",
-  building_leases: "Lejeaftaler for bygninger",
-  hunting_leases: "Jagtlejeaftaler",
   straw_inventory: "Halmlager",
   straw_movements: "Halmsalg og -bevægelser",
   tasks: "Opgaver",
@@ -30,14 +29,12 @@ export const farmTableSchema = z.enum(
 );
 
 const DATE_COLUMNS: Partial<Record<keyof typeof TABLES, string>> = {
+  contracts: "contract_start",
   fields: "created_at",
   parcels: "created_at",
   field_parcels: "created_at",
-  land_leases: "contract_start",
   buildings: "last_inspection",
   building_units: "created_at",
-  building_leases: "contract_start",
-  hunting_leases: "contract_start",
   straw_inventory: "updated_at",
   straw_movements: "movement_date",
   tasks: "due_date",
@@ -52,10 +49,10 @@ const DATE_COLUMNS: Partial<Record<keyof typeof TABLES, string>> = {
 };
 
 const SEARCH_COLUMNS: Partial<Record<keyof typeof TABLES, string[]>> = {
+  contracts: ["name", "notes"],
   fields: ["name"],
   buildings: ["name", "description"],
   building_units: ["name", "description"],
-  hunting_leases: ["name"],
   tasks: ["title", "description"],
   maintenance_tasks: ["title", "description"],
   machines: ["name"],

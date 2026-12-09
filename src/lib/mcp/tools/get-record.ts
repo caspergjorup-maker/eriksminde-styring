@@ -44,7 +44,7 @@ export default defineTool({
     if (table === "buildings") {
       await Promise.all([
         add("units", "building_units", "building_id", id),
-        add("leases", "building_leases", "building_id", id),
+        add("contracts", "contracts", "building_id", id),
         add("maintenance_tasks", "maintenance_tasks", "building_id", id),
       ]);
     } else if (table === "fields") {
@@ -55,16 +55,20 @@ export default defineTool({
         "id",
         links.map((link) => link.parcel_id).filter(Boolean),
       );
-      await addIn("land_leases", "land_leases", "id", [
-        ...new Set(parcels.map((parcel) => parcel.land_lease_id).filter(Boolean)),
+      await addIn(
+        "direct_contracts",
+        "contracts",
+        "parcel_id",
+        parcels.map((parcel) => parcel.id),
+      );
+      await addIn("contracts", "contracts", "id", [
+        ...new Set(parcels.map((parcel) => parcel.contract_id).filter(Boolean)),
       ]);
     } else if (table === "contacts") {
       await Promise.all([
         add("invoices", "invoices", "contact_id", id),
         add("straw_movements", "straw_movements", "contact_id", id),
-        add("land_leases", "land_leases", "leaseholder_id", id),
-        add("building_leases", "building_leases", "tenant_id", id),
-        add("hunting_leases", "hunting_leases", "tenant_id", id),
+        add("contracts", "contracts", "contact_id", id),
       ]);
     } else if (table === "machines") {
       await Promise.all([
@@ -76,8 +80,9 @@ export default defineTool({
       await Promise.all([
         addIn("fields", "fields", "id", links.map((link) => link.field_id).filter(Boolean)),
         add("buildings", "buildings", "parcel_id", id),
-        record.land_lease_id
-          ? add("land_lease", "land_leases", "id", record.land_lease_id)
+        add("contracts", "contracts", "parcel_id", id),
+        record.contract_id
+          ? add("inherited_contract", "contracts", "id", record.contract_id)
           : Promise.resolve(),
       ]);
     } else if (table === "budget_scenarios") {
@@ -86,11 +91,21 @@ export default defineTool({
         add("budget_loans", "budget_loans", "scenario_id", id),
       ]);
     } else if (table === "building_units") {
-      await add("leases", "building_leases", "unit_id", id);
-    } else if (table === "land_leases") {
-      await add("parcels", "parcels", "land_lease_id", id);
-    } else if (table === "hunting_leases") {
-      await add("hunting_records", "hunting_records", "lease_id", id);
+      await add("contracts", "contracts", "unit_id", id);
+    } else if (table === "contracts") {
+      await Promise.all([
+        add("parcels", "parcels", "contract_id", id),
+        add("hunting_records", "hunting_records", "contract_id", id),
+        record.contact_id ? add("contact", "contacts", "id", record.contact_id) : Promise.resolve(),
+        record.document_id
+          ? add("document", "documents", "id", record.document_id)
+          : Promise.resolve(),
+        record.building_id
+          ? add("building", "buildings", "id", record.building_id)
+          : Promise.resolve(),
+        record.unit_id ? add("unit", "building_units", "id", record.unit_id) : Promise.resolve(),
+        record.parcel_id ? add("parcel", "parcels", "id", record.parcel_id) : Promise.resolve(),
+      ]);
     } else if (table === "invoices") {
       await add("straw_movements", "straw_movements", "invoice_id", id);
     }

@@ -32,9 +32,7 @@ export default defineTool({
       tasksRes,
       maintenanceRes,
       buildingsRes,
-      buildingLeasesRes,
-      landLeasesRes,
-      huntingLeasesRes,
+      contractsRes,
       strawRes,
       scenariosRes,
       invoicesRes,
@@ -49,12 +47,12 @@ export default defineTool({
         .not("status", "in", "('done','cancelled')"),
       sb.from("buildings").select("id, name, lease_status, estimated_monthly_rent"),
       sb
-        .from("building_leases")
+        .from("contracts")
         .select(
-          "*, buildings:building_id(name), building_units:unit_id(name), contacts:tenant_id(name)",
-        ),
-      sb.from("land_leases").select("*, contacts:leaseholder_id(name)"),
-      sb.from("hunting_leases").select("*, contacts:tenant_id(name)"),
+          "*, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
+        )
+        .order("contract_end")
+        .limit(1000),
       sb.from("straw_inventory").select("*"),
       sb
         .from("budget_scenarios")
@@ -74,9 +72,7 @@ export default defineTool({
       tasksRes,
       maintenanceRes,
       buildingsRes,
-      buildingLeasesRes,
-      landLeasesRes,
-      huntingLeasesRes,
+      contractsRes,
       strawRes,
       scenariosRes,
       invoicesRes,
@@ -113,53 +109,25 @@ export default defineTool({
       ),
     );
 
-    const activeLeases: any[] = [];
-    for (const lease of (buildingLeasesRes.data ?? []) as any[]) {
-      if (
-        !["active", "expiring_soon"].includes(lease.status) ||
-        !activeOn(today, lease.contract_start, lease.contract_end)
+    const activeLeases = ((contractsRes.data ?? []) as any[])
+      .filter(
+        (lease) =>
+          ["active", "expiring_soon", "pending_payment"].includes(lease.status) &&
+          activeOn(today, lease.contract_start, lease.contract_end),
       )
-        continue;
-      activeLeases.push({
-        kind: "building",
-        id: lease.id,
-        name:
-          [lease.buildings?.name, lease.building_units?.name].filter(Boolean).join(" — ") ||
-          "Bygning",
-        tenant: lease.contacts?.name ?? null,
-        annual_income: Number(lease.monthly_rent ?? 0) * 12,
-        contract_start: lease.contract_start,
-        contract_end: lease.contract_end,
-        status: lease.status,
-      });
-    }
-    for (const lease of (landLeasesRes.data ?? []) as any[]) {
-      if (!activeOn(today, lease.contract_start, lease.contract_end)) continue;
-      activeLeases.push({
-        kind: "land",
-        id: lease.id,
-        name: lease.contacts?.name ?? "Jordforpagtning",
-        annual_income: Number(
-          lease.annual_fee ?? Number(lease.area_ha ?? 0) * Number(lease.price_per_ha ?? 0),
-        ),
-        contract_start: lease.contract_start,
-        contract_end: lease.contract_end,
-        status: "active",
-      });
-    }
-    for (const lease of (huntingLeasesRes.data ?? []) as any[]) {
-      if (!activeOn(today, lease.contract_start, lease.contract_end)) continue;
-      activeLeases.push({
-        kind: "hunting",
+      .map((lease) => ({
+        kind: lease.kind,
         id: lease.id,
         name: lease.name,
         tenant: lease.contacts?.name ?? null,
-        annual_income: Number(lease.annual_fee ?? 0),
+        annual_income: Number(lease.annual_amount),
         contract_start: lease.contract_start,
         contract_end: lease.contract_end,
-        status: "active",
-      });
-    }
+        status: lease.status,
+        payment_frequency: lease.payment_frequency,
+        next_invoice_date: lease.next_invoice_date,
+        document_id: lease.document_id,
+      }));
     activeLeases.sort((a, b) =>
       (a.contract_end ?? "9999-12-31").localeCompare(b.contract_end ?? "9999-12-31"),
     );
@@ -201,7 +169,8 @@ export default defineTool({
         principal: Number(loan.principal ?? 0),
         interest_rate: Number(loan.interest_rate ?? 0),
         monthly_payment: loan.monthly_payment == null ? null : Number(loan.monthly_payment),
-        payment_frequency: loan.payment_frequency === "quarterly" ? ("quarterly" as const) : ("monthly" as const),
+        payment_frequency:
+          loan.payment_frequency === "quarterly" ? ("quarterly" as const) : ("monthly" as const),
       })) as BudgetLoan[];
       const monthly = budgetMonthlySummary(scenario.year, lines, loans);
       budget = {

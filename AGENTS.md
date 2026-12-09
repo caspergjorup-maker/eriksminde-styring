@@ -28,3 +28,7 @@
 
 ## Mobile
 - `/mobil` is the phone-first page (full-screen, no sidebar; the `_authenticated` layout skips its chrome for `/mobil*`) and the installed home-screen app's start page via `public/manifest.webmanifest`; keep it manifest-only, no service worker, so previews never serve stale code.
+
+## Contracts
+- Store all agreement types in `public.contracts`; manage them through `/aftaler`, and keep legacy DTO adapters for maps and hunting reports so one register serves every view.
+- Keep the annual contract amount authoritative; payment frequency describes installments, not automatic budget writes or invoice creation, so contract administration never duplicates planned income.

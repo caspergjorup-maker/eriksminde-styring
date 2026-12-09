@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { Fragment, useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, ChevronRight, MapPin, Pencil, Plus, Shapes, Trash2, X } from "lucide-react";
@@ -13,23 +14,17 @@ import {
   BUILDING_TYPE_COLOR,
   HEATING_TYPES,
   ROOF_TYPES,
-  LEASE_STATUSES,
   createBuilding,
-  createBuildingLease,
   deleteBuilding,
-  deleteBuildingLease,
   listBuildingLeases,
   listBuildings,
-  listTenantOptions,
   updateBuilding,
-  updateBuildingLease,
   type Building,
   type BuildingCondition,
   type BuildingLease,
   type BuildingLeaseStatus,
   type BuildingType,
   type HeatingType,
-  type LeaseStatus,
   type RoofType,
 } from "@/lib/buildings.functions";
 import {
@@ -118,20 +113,6 @@ const HEATING_LABEL: Record<HeatingType, string> = {
   varmepumpe: "Varmepumpe",
   elvarme: "Elvarme",
   ingen: "Ingen",
-};
-
-const STATUS_LABEL: Record<LeaseStatus, string> = {
-  active: "Aktiv",
-  pending_payment: "Afventer betaling",
-  expiring_soon: "Udløber snart",
-  vacant: "Ledig",
-};
-
-const STATUS_TONE: Record<LeaseStatus, string> = {
-  active: "bg-[var(--brand-50)] text-[var(--brand-900)]",
-  pending_payment: "bg-amber-100 text-amber-900",
-  expiring_soon: "bg-amber-100 text-amber-900",
-  vacant: "bg-muted text-muted-foreground",
 };
 
 function buildingPotential(b: Building, units: BuildingUnit[]): number {
@@ -283,26 +264,17 @@ export function BygningerPage() {
   const qc = useQueryClient();
   const listB = useServerFn(listBuildings);
   const listL = useServerFn(listBuildingLeases);
-  const listT = useServerFn(listTenantOptions);
   const listU = useServerFn(listBuildingUnits);
 
   const { data: buildings = [], isLoading: lb } = useQuery({ queryKey: ["buildings"], queryFn: () => listB() });
-  const { data: leases = [], isLoading: ll } = useQuery({ queryKey: ["building-leases"], queryFn: () => listL() });
-  const { data: tenants = [] } = useQuery({ queryKey: ["building-tenants"], queryFn: () => listT() });
+  const { data: leases = [] } = useQuery({ queryKey: ["building-leases"], queryFn: () => listL() });
   const { data: units = [] } = useQuery({ queryKey: ["building-units"], queryFn: () => listU() });
 
   return (
     <div className="space-y-8">
       <RentalPotentialSection buildings={buildings} units={units} leases={leases} />
       <BuildingsSection buildings={buildings} units={units} loading={lb} qc={qc} />
-      <LeasesSection
-        leases={leases}
-        loading={ll}
-        buildings={buildings}
-        units={units}
-        tenants={tenants}
-        qc={qc}
-      />
+      <Button variant="outline" asChild><Link to="/aftaler">Aftaler</Link></Button>
     </div>
   );
 }
@@ -467,7 +439,7 @@ function BuildingsSection({
               const isExpanded = expanded.has(b.id);
               const hasUnits = bUnits.length > 0;
               return (
-                <>
+                <Fragment key={b.id}>
                   <tr
                     key={b.id}
                     className="hover:bg-muted/30 cursor-pointer"
@@ -630,7 +602,7 @@ function BuildingsSection({
                       </td>
                     </tr>
                   ))}
-                </>
+                </Fragment>
               );
             })}
           </tbody>
@@ -1068,300 +1040,6 @@ function BuildingDialog({
               value={v.internal_notes} onChange={(e) => setV({ ...v, internal_notes: e.target.value })} />
           </section>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annullér</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Gemmer…" : "Gem"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ---------- Leases ---------- */
-
-type LeaseForm = {
-  building_id: string | null;
-  unit_id: string | null;
-  tenant_id: string | null;
-  monthly_rent: string;
-  deposit: string;
-  contract_start: string;
-  contract_end: string;
-  status: LeaseStatus;
-  notes: string;
-};
-
-const emptyLease: LeaseForm = {
-  building_id: null, unit_id: null, tenant_id: null, monthly_rent: "", deposit: "",
-  contract_start: "", contract_end: "", status: "active", notes: "",
-};
-
-function LeasesSection({
-  leases, loading, buildings, units, tenants, qc,
-}: {
-  leases: BuildingLease[];
-  loading: boolean;
-  buildings: Building[];
-  units: BuildingUnit[];
-  tenants: { id: string; name: string }[];
-  qc: ReturnType<typeof useQueryClient>;
-}) {
-  const create = useServerFn(createBuildingLease);
-  const update = useServerFn(updateBuildingLease);
-  const remove = useServerFn(deleteBuildingLease);
-
-  const [editing, setEditing] = useState<BuildingLease | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [toDelete, setToDelete] = useState<BuildingLease | null>(null);
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => remove({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Slettet");
-      qc.invalidateQueries({ queryKey: ["building-leases"] });
-      setToDelete(null);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const leaseCols: FilterColumn<BuildingLease>[] = [
-    { key: "building", label: "Bygning", type: "enum", get: (l) => l.building_name ?? "", sortable: true, sortValue: (l) => l.building_name ?? "" },
-    { key: "tenant", label: "Lejer", type: "enum", get: (l) => l.tenant_name ?? "", sortable: true, sortValue: (l) => l.tenant_name ?? "" },
-    { key: "monthly_rent", label: "Mdl. leje", type: "number", get: (l) => l.monthly_rent, sortable: true, sortValue: (l) => l.monthly_rent },
-    { key: "deposit", label: "Depositum", type: "number", get: (l) => l.deposit, sortable: true, sortValue: (l) => l.deposit },
-    { key: "contract_end", label: "Slut", sortable: true, sortValue: (l) => l.contract_end ?? "" },
-    { key: "status", label: "Status", type: "enum", get: (l) => l.status, options: LEASE_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] ?? s })), sortable: true, sortValue: (l) => l.status },
-  ];
-  const leaseFilters = useTableFilters({
-    rows: leases,
-    columns: leaseCols,
-    searchFields: [(l) => l.building_name ?? "", (l) => l.unit_name ?? "", (l) => l.tenant_name ?? "", (l) => l.notes ?? ""],
-  });
-  const filteredLeases = leaseFilters.rows;
-
-  return (
-    <section>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="font-semibold text-[var(--brand-900)]">Lejemål</h2>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Nyt lejemål
-        </Button>
-      </div>
-      <TableToolbar api={leaseFilters} searchPlaceholder="Søg bygning, lejer, noter…" />
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <SortableHeader label="Bygning" sortKey="building" sort={leaseFilters.sort} onToggle={leaseFilters.toggleSort} className="px-4 py-2.5" />
-              <SortableHeader label="Lejer" sortKey="tenant" sort={leaseFilters.sort} onToggle={leaseFilters.toggleSort} className="px-4 py-2.5" />
-              <SortableHeader label="Mdl. leje" sortKey="monthly_rent" sort={leaseFilters.sort} onToggle={leaseFilters.toggleSort} align="right" className="px-4 py-2.5" />
-              <SortableHeader label="Depositum" sortKey="deposit" sort={leaseFilters.sort} onToggle={leaseFilters.toggleSort} align="right" className="px-4 py-2.5" />
-              <th className="px-4 py-2.5 font-medium">Periode</th>
-              <SortableHeader label="Status" sortKey="status" sort={leaseFilters.sort} onToggle={leaseFilters.toggleSort} className="px-4 py-2.5" />
-              <th className="px-4 py-2.5 font-medium">Oprettet af</th>
-              <th className="px-4 py-2.5 w-24"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {loading && <tr><td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">Indlæser…</td></tr>}
-            {!loading && filteredLeases.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">{leases.length === 0 ? "Ingen lejemål endnu." : "Ingen lejemål matcher filtrene."}</td></tr>
-            )}
-            {filteredLeases.map((l) => (
-              <tr key={l.id} className="hover:bg-muted/30">
-                <td className="px-4 py-2.5 font-medium">{l.building_name ?? "—"}{l.unit_name ? <span className="text-xs text-muted-foreground"> · {l.unit_name}</span> : null}</td>
-                <td className="px-4 py-2.5">{l.tenant_name ?? "—"}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatDKK(l.monthly_rent)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{formatDKK(l.deposit)}</td>
-                <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                  {formatDate(l.contract_start)} – {formatDate(l.contract_end)}
-                </td>
-                <td className="px-4 py-2.5">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${STATUS_TONE[l.status]}`}>
-                    {STATUS_LABEL[l.status]}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-xs text-muted-foreground">{l.created_by_name ?? "—"}</td>
-                <td className="px-4 py-2.5 text-right">
-                  <button onClick={() => setEditing(l)} className="p-1.5 rounded hover:bg-muted"><Pencil className="h-4 w-4" /></button>
-                  <button onClick={() => setToDelete(l)} className="p-1.5 rounded hover:bg-muted text-red-600"><Trash2 className="h-4 w-4" /></button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <LeaseDialog
-        open={creating || editing != null}
-        editing={editing}
-        buildings={buildings}
-        units={units}
-        tenants={tenants}
-        onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }}
-        onSubmit={async (v) => {
-          const payload = {
-            building_id: v.building_id,
-            unit_id: v.unit_id,
-            tenant_id: v.tenant_id,
-            monthly_rent: Number(v.monthly_rent) || 0,
-            deposit: Number(v.deposit) || 0,
-            contract_start: v.contract_start || null,
-            contract_end: v.contract_end || null,
-            status: v.status,
-            notes: v.notes || null,
-          };
-          try {
-            if (editing) {
-              await update({ data: { id: editing.id, ...payload } });
-              toast.success("Opdateret");
-            } else {
-              await create({ data: payload });
-              toast.success("Oprettet");
-            }
-            qc.invalidateQueries({ queryKey: ["building-leases"] });
-            qc.invalidateQueries({ queryKey: ["building-units"] });
-            setCreating(false); setEditing(null);
-          } catch (e) { toast.error((e as Error).message); }
-        }}
-      />
-
-
-      <AlertDialog open={toDelete != null} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Slet lejemål</AlertDialogTitle>
-            <AlertDialogDescription>
-              Slet lejemål for "{toDelete?.building_name ?? "—"}" / "{toDelete?.tenant_name ?? "—"}"?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annullér</AlertDialogCancel>
-            <AlertDialogAction onClick={() => toDelete && deleteMut.mutate(toDelete.id)} className="bg-red-600 hover:bg-red-700">Slet</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
-  );
-}
-
-function LeaseDialog({
-  open, editing, buildings, units, tenants, onOpenChange, onSubmit,
-}: {
-  open: boolean;
-  editing: BuildingLease | null;
-  buildings: Building[];
-  units: BuildingUnit[];
-  tenants: { id: string; name: string }[];
-  onOpenChange: (o: boolean) => void;
-  onSubmit: (v: LeaseForm) => Promise<void>;
-}) {
-  const [values, setValues] = useState<LeaseForm>(emptyLease);
-  const [saving, setSaving] = useState(false);
-  const key = `${open}-${editing?.id ?? "new"}`;
-  const [lastKey, setLastKey] = useState("");
-  if (open && lastKey !== key) {
-    setLastKey(key);
-    setValues(editing ? {
-      building_id: editing.building_id,
-      unit_id: editing.unit_id,
-      tenant_id: editing.tenant_id,
-      monthly_rent: String(editing.monthly_rent ?? ""),
-      deposit: String(editing.deposit ?? ""),
-      contract_start: editing.contract_start ?? "",
-      contract_end: editing.contract_end ?? "",
-      status: editing.status,
-      notes: editing.notes ?? "",
-    } : emptyLease);
-  }
-  const buildingUnits = values.building_id
-    ? units.filter((u) => u.building_id === values.building_id)
-    : [];
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>{editing ? "Rediger lejemål" : "Nyt lejemål"}</DialogTitle></DialogHeader>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setSaving(true);
-            try { await onSubmit(values); } finally { setSaving(false); }
-          }}
-          className="space-y-3"
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Bygning</Label>
-              <Select value={values.building_id ?? NONE} onValueChange={(v) => setValues({ ...values, building_id: v === NONE ? null : v, unit_id: null })}>
-                <SelectTrigger><SelectValue placeholder="Vælg…" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>— Ingen —</SelectItem>
-                  {buildings.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Lejer</Label>
-              <Select value={values.tenant_id ?? NONE} onValueChange={(v) => setValues({ ...values, tenant_id: v === NONE ? null : v })}>
-                <SelectTrigger><SelectValue placeholder="Vælg…" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>— Ingen —</SelectItem>
-                  {tenants.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {buildingUnits.length > 0 && (
-            <div className="space-y-1.5">
-              <Label>Enhed</Label>
-              <Select value={values.unit_id ?? NONE} onValueChange={(v) => setValues({ ...values, unit_id: v === NONE ? null : v })}>
-                <SelectTrigger><SelectValue placeholder="Vælg enhed eller hele bygningen…" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>— Hele bygningen —</SelectItem>
-                  {buildingUnits.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="mr">Mdl. leje (kr)</Label>
-              <Input id="mr" type="number" min="0" step="1" value={values.monthly_rent}
-                onChange={(e) => setValues({ ...values, monthly_rent: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="dep">Depositum (kr)</Label>
-              <Input id="dep" type="number" min="0" step="1" value={values.deposit}
-                onChange={(e) => setValues({ ...values, deposit: e.target.value })} />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="ls">Start</Label>
-              <Input id="ls" type="date" value={values.contract_start}
-                onChange={(e) => setValues({ ...values, contract_start: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="le">Slut</Label>
-              <Input id="le" type="date" value={values.contract_end}
-                onChange={(e) => setValues({ ...values, contract_end: e.target.value })} />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select value={values.status} onValueChange={(v) => setValues({ ...values, status: v as LeaseStatus })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {LEASE_STATUSES.map((s) => <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ln">Noter</Label>
-            <Textarea id="ln" rows={3} maxLength={2000} value={values.notes}
-              onChange={(e) => setValues({ ...values, notes: e.target.value })} />
-          </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annullér</Button>
             <Button type="submit" disabled={saving}>{saving ? "Gemmer…" : "Gem"}</Button>

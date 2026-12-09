@@ -19,6 +19,7 @@ import {
   Wallet,
   BookOpen,
   Smartphone,
+  FileSignature,
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
@@ -34,6 +35,7 @@ const sections: Section[] = [
       { label: "Overblik", to: "/overblik", icon: LayoutDashboard },
       { label: "Landbrugsjord & Marker", to: "/landbrugsjord", icon: Sprout },
       { label: "Bygninger", to: "/bygninger", icon: Building2 },
+      { label: "Aftaler", to: "/aftaler", icon: FileSignature },
       { label: "Maskiner", to: "/maskiner", icon: Tractor },
       { label: "Vidensbank", to: "/vidensbank", icon: BookOpen },
       { label: "Mobilside", to: "/mobil", icon: Smartphone },

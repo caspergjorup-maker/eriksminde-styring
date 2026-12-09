@@ -32,9 +32,9 @@ const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-u
 export default defineMcp({
   name: "eriksminde-farm-hub",
   title: "Eriksminde Farm Hub",
-  version: "0.6.0",
+  version: "0.7.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs aftaler i contracts (jord, bygninger og jagt samles her; de gamle aftaletabeller bruges ikke længere); læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

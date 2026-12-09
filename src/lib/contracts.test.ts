@@ -1,0 +1,34 @@
+/// <reference types="bun" />
+import { expect, test } from "bun:test";
+import { contractSchema, installmentAmount } from "./contracts";
+const values = {
+  name: "Jordforpagtning",
+  kind: "land",
+  contact_id: null,
+  annual_amount: 300000,
+  payment_frequency: "half_yearly",
+  next_invoice_date: null,
+  contract_start: "2026-11-01",
+  contract_end: "2028-12-31",
+  notice_months: null,
+  status: "active",
+  building_id: null,
+  unit_id: null,
+  parcel_id: null,
+  document_id: null,
+  area_ha: null,
+  price_per_ha: null,
+  deposit: 0,
+  notes: null,
+};
+test("slutdato kan ikke ligge før startdato", () => {
+  expect(contractSchema.safeParse({ ...values, contract_end: "2026-10-31" }).success).toBe(false);
+  expect(contractSchema.safeParse(values).success).toBe(true);
+});
+test("halvårlig termin er halvdelen af årsbeløbet", () =>
+  expect(installmentAmount(300000, "half_yearly")).toBe(150000));
+test("månedlig termin er en tolvtedel af årsbeløbet", () =>
+  expect(installmentAmount(60000, "monthly")).toBe(5000));
+test("kvartalsvis termin er en fjerdedel af årsbeløbet", () =>
+  expect(installmentAmount(60000, "quarterly")).toBe(15000));
+test("årlig termin er årsbeløbet", () => expect(installmentAmount(60000, "yearly")).toBe(60000));

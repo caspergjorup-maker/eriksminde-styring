@@ -5,7 +5,7 @@ export const DOC_CATEGORIES = [
   "certificate", "permit", "correspondence", "other",
 ] as const;
 export const DOC_ENTITY_TYPES = [
-  "contact", "building", "building_unit", "machine", "field", "parcel",
+  "contact", "contract", "building", "building_unit", "machine", "field", "parcel",
   "land_lease", "building_lease", "hunting_lease", "task", "maintenance_task",
 ] as const;
 

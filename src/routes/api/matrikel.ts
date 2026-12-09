@@ -68,11 +68,11 @@ export const Route = createFileRoute("/api/matrikel")({
         const { data: parcels, error: parcelError } = await supabase
           .from("parcels")
           .select(
-            `id, matrikel_id, ejerlav, use_type, net_area_ha, field_area_ha, notes, custom_geometry,
+            `id, contract_id, matrikel_id, ejerlav, use_type, net_area_ha, field_area_ha, notes, custom_geometry,
              field_parcels:field_parcels ( fields:field_id ( id, name, use_type, notes, lease_area_ha, lease_price_per_ha, soil_type, is_drained, has_irrigation, eligible_area_ha, non_eligible_area_ha, geometry ) ),
-             land_leases:land_lease_id (
-               annual_fee, price_per_ha, area_ha, contract_start, contract_end,
-               leaseholder:leaseholder_id ( name, phone, email )
+             contract:contracts!parcels_contract_id_fkey (
+               annual_amount, price_per_ha, area_ha, contract_start, contract_end,
+               leaseholder:contact_id ( name, phone, email )
              )`,
           );
         if (parcelError) return Response.json({ error: "Matrikeloplysninger kunne ikke hentes." }, { status: 500 });
@@ -96,7 +96,12 @@ export const Route = createFileRoute("/api/matrikel")({
           custom_geometry?: unknown;
           field_parcels?: Array<{ fields: FieldRec | null }> | null;
         };
-        const list = (parcels ?? []) as unknown as ParcelRec[];
+        const { data: linkedContracts, error: contractError } = await supabase.from("contracts").select("id,parcel_id,annual_amount,price_per_ha,area_ha,contract_start,contract_end,leaseholder:contact_id(name,phone,email)").eq("kind", "land").neq("status", "ended").order("contract_end", { ascending: false }).limit(1000);
+        if (contractError) return Response.json({ error: "Aftaleoplysninger kunne ikke hentes." }, { status: 500 });
+        const list = (parcels ?? []).map((p) => {
+          const contract = linkedContracts?.find((c) => c.parcel_id === p.id) ?? p.contract;
+          return { ...p, land_leases: contract ? { ...contract, annual_fee: contract.annual_amount } : null };
+        }) as unknown as ParcelRec[];
 
         const inputFeatures = (geojson.features ?? []).filter((f) => {
           const props = f.properties as Record<string, unknown>;

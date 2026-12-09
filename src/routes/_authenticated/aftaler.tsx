@@ -231,7 +231,10 @@ function AgreementsPage() {
           </thead>
           <tbody className="divide-y divide-border">
             {filtered.map((row) => (
-              <tr key={row.id} className="hover:bg-muted/40">
+              <tr
+                key={row.id}
+                className={isActiveContract(row, today) ? "bg-success/10 hover:bg-success/15" : "hover:bg-muted/40"}
+              >
                 <td className="px-4 py-3 max-w-80">
                   <Button
                     variant="link"

@@ -3,3 +3,8 @@
 - [x] Aftaler i venstremenuen med oprettelse, redigering, dokument og betalingsoplysninger
 - [x] Flyt aftaleadministration fra jord, bygninger og jagt; opdater overblik, kort og MCP
 - [x] Tests og kontrol med en indlogget bruger på computer og mobil
+
+# Claude: opret og ret aftaler
+- [x] To aftaleværktøjer med fælles validering og medlemsadgang
+- [x] Tests af oprettelse, delvise rettelser og ugyldige aftaler
+- [x] Kontrol af gemte aftaler i appen og generering af Claude-værktøjslisten

@@ -12,10 +12,470 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
+      {
+        "name": "create_contract",
+        "title": "Opret aftale",
+        "description": "Opret en jordforpagtning, bygningsleje, jagtleje eller anden aftale med beløb, betalingstermin og valgfrit kontraktdokument; ændrer ikke budget eller fakturaer.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Aftalenavn."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "land",
+                "building",
+                "hunting",
+                "other"
+              ],
+              "description": "land = jordforpagtning, building = bygningsleje, hunting = jagtleje, other = andet."
+            },
+            "contact_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Aftalepartens UUID fra contacts; null fjerner tilknytningen."
+            },
+            "annual_amount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Årsbeløb i DKK ekskl. moms. Ændrer ikke budgettet automatisk."
+            },
+            "payment_frequency": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly",
+                "half_yearly",
+                "yearly"
+              ],
+              "description": "monthly, quarterly, half_yearly eller yearly. Angiver betalingstermin, ikke automatisk fakturering."
+            },
+            "next_invoice_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Næste fakturadato, YYYY-MM-DD; null fjerner datoen."
+            },
+            "contract_start": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Startdato, YYYY-MM-DD; null = uden startdato."
+            },
+            "contract_end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slutdato, YYYY-MM-DD; null = uden slutdato. Må ikke ligge før startdato."
+            },
+            "notice_months": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opsigelsesvarsel i hele måneder; null = ikke angivet."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "pending_payment",
+                "expiring_soon",
+                "vacant",
+                "ended"
+              ],
+              "description": "active, pending_payment, expiring_soon, vacant eller ended."
+            },
+            "building_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bygningens UUID; null fjerner tilknytningen."
+            },
+            "unit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen."
+            },
+            "parcel_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matriklens UUID; null fjerner tilknytningen."
+            },
+            "document_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kontraktdokumentets UUID fra documents; null fjerner tilknytningen. Upload dokumentet separat."
+            },
+            "area_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Areal i hektar; null = ikke angivet."
+            },
+            "price_per_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pris pr. hektar. annual_amount er det gældende årsbeløb; beregnes ikke automatisk."
+            },
+            "deposit": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Depositum i DKK."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Noter og særlige betalingsvilkår; null fjerner noterne."
+            }
+          },
+          "required": [
+            "name",
+            "kind",
+            "annual_amount"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_contract",
+        "title": "Ret aftale",
+        "description": "Ret de angivne felter på en eksisterende aftale. Udeladte felter bevares; null fjerner valgfrie oplysninger. Ændrer ikke budget eller fakturaer og kan ikke slette aftalen.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Aftalens UUID fra contracts."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Aftalenavn."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "land",
+                "building",
+                "hunting",
+                "other"
+              ],
+              "description": "land = jordforpagtning, building = bygningsleje, hunting = jagtleje, other = andet."
+            },
+            "contact_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Aftalepartens UUID fra contacts; null fjerner tilknytningen."
+            },
+            "annual_amount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Årsbeløb i DKK ekskl. moms. Ændrer ikke budgettet automatisk."
+            },
+            "payment_frequency": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly",
+                "half_yearly",
+                "yearly"
+              ],
+              "description": "monthly, quarterly, half_yearly eller yearly. Angiver betalingstermin, ikke automatisk fakturering."
+            },
+            "next_invoice_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Næste fakturadato, YYYY-MM-DD; null fjerner datoen."
+            },
+            "contract_start": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Startdato, YYYY-MM-DD; null = uden startdato."
+            },
+            "contract_end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slutdato, YYYY-MM-DD; null = uden slutdato. Må ikke ligge før startdato."
+            },
+            "notice_months": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opsigelsesvarsel i hele måneder; null = ikke angivet."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "pending_payment",
+                "expiring_soon",
+                "vacant",
+                "ended"
+              ],
+              "description": "active, pending_payment, expiring_soon, vacant eller ended."
+            },
+            "building_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bygningens UUID; null fjerner tilknytningen."
+            },
+            "unit_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen."
+            },
+            "parcel_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matriklens UUID; null fjerner tilknytningen."
+            },
+            "document_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kontraktdokumentets UUID fra documents; null fjerner tilknytningen. Upload dokumentet separat."
+            },
+            "area_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Areal i hektar; null = ikke angivet."
+            },
+            "price_per_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pris pr. hektar. annual_amount er det gældende årsbeløb; beregnes ikke automatisk."
+            },
+            "deposit": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Depositum i DKK."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Noter og særlige betalingsvilkår; null fjerner noterne."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
       {
         "name": "farm_overview",
         "title": "Samlet gårdoverblik",

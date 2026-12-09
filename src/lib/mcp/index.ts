@@ -27,19 +27,24 @@ import updateBudgetLine from "./tools/update-budget-line";
 import createBudgetLoan from "./tools/create-budget-loan";
 import updateBudgetLoan from "./tools/update-budget-loan";
 
+import createContract from "./tools/create-contract";
+import updateContract from "./tools/update-contract";
+
 const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
 
 export default defineMcp({
   name: "eriksminde-farm-hub",
   title: "Eriksminde Farm Hub",
-  version: "0.7.0",
+  version: "0.8.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs aftaler i contracts (jord, bygninger og jagt samles her; de gamle aftaletabeller bruges ikke længere); læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs, opret og ret aftaler i contracts (jord, bygninger og jagt samles her; udeladte felter bevares ved rettelser, null fjerner valgfrie oplysninger; aftaler ændrer ikke automatisk budget eller fakturaer; de gamle aftaletabeller bruges ikke længere); læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
   }),
   tools: [
+    createContract,
+    updateContract,
     farmOverview,
     readData,
     getRecord,

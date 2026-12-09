@@ -32,3 +32,4 @@
 ## Contracts
 - Store all agreement types in `public.contracts`; manage them through `/aftaler`, and keep legacy DTO adapters for maps and hunting reports so one register serves every view.
 - Keep the annual contract amount authoritative; payment frequency describes installments, not automatic budget writes or invoice creation, so contract administration never duplicates planned income.
+- MCP contract writes reuse `contractSchema`, validate the merged record on partial updates, and write only supplied fields with a version check so omitted values and concurrent edits are preserved.

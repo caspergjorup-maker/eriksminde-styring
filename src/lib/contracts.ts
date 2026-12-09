@@ -89,15 +89,9 @@ export function fixedAnnualAmount(contract: {
 }): number {
   return contract.billing_form === "usage" ? 0 : Number(contract.annual_amount ?? 0);
 }
-export function isActiveContract(
-  contract: { status: string; contract_start: string | null; contract_end: string | null },
-  today: string,
-): boolean {
-  return (
-    ["active", "pending_payment", "expiring_soon"].includes(contract.status) &&
-    (!contract.contract_start || contract.contract_start <= today) &&
-    (!contract.contract_end || contract.contract_end >= today)
-  );
+/** Active follows the chosen status alone; contract dates do not decide it. */
+export function isActiveContract(contract: { status: string }): boolean {
+  return ["active", "pending_payment", "expiring_soon"].includes(contract.status);
 }
 export function createdContractsAnnualAmount(
   contracts: Array<{ status: string; billing_form?: unknown; annual_amount: unknown }>,

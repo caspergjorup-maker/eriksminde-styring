@@ -94,7 +94,6 @@ function AgreementsPage() {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("all");
   const [status, setStatus] = useState("all");
-  const today = new Date().toISOString().slice(0, 10);
   const filtered = rows.filter(
     (r) =>
       (kind === "all" || r.kind === kind) &&
@@ -113,7 +112,7 @@ function AgreementsPage() {
         .toLocaleLowerCase("da")
         .includes(search.toLocaleLowerCase("da")),
   );
-  const active = rows.filter((r) => isActiveContract(r, today));
+  const active = rows.filter((r) => isActiveContract(r));
   async function refresh() {
     await Promise.all(
       [
@@ -250,7 +249,7 @@ function AgreementsPage() {
               <tr
                 key={row.id}
                 className={
-                  isActiveContract(row, today)
+                  isActiveContract(row)
                     ? "bg-success/10 hover:bg-success/15"
                     : "hover:bg-muted/40"
                 }

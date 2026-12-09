@@ -43,8 +43,23 @@ test("årlig termin er årsbeløbet", () => expect(installmentAmount(60000, "yea
 test("en aftale kan gemmes som oprettet uden at være aktiv", () => {
   const created = contractSchema.parse({ ...values, status: "created" });
   expect(created.status).toBe("created");
-  expect(isActiveContract(created, "2026-12-09")).toBe(false);
-  expect(isActiveContract({ ...created, status: "active" }, "2026-12-09")).toBe(true);
+  expect(isActiveContract(created)).toBe(false);
+  expect(isActiveContract({ ...created, status: "active" })).toBe(true);
+});
+test("status Aktiv tæller som aktiv uanset start- og slutdato", () => {
+  const future = contractSchema.parse({
+    ...values,
+    contract_start: "2027-01-01",
+    contract_end: null,
+  });
+  expect(isActiveContract(future)).toBe(true);
+  const past = contractSchema.parse({
+    ...values,
+    contract_start: "2020-01-01",
+    contract_end: "2021-12-31",
+  });
+  expect(isActiveContract(past)).toBe(true);
+  expect(isActiveContract({ ...future, status: "ended" })).toBe(false);
 });
 test("fast beløb er standard og tæller som fast årlig indtægt", () => {
   const fixed = contractSchema.parse(values);

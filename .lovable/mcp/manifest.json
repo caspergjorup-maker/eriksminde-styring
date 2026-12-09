@@ -130,13 +130,14 @@
             "status": {
               "type": "string",
               "enum": [
+                "created",
                 "active",
                 "pending_payment",
                 "expiring_soon",
                 "vacant",
                 "ended"
               ],
-              "description": "active, pending_payment, expiring_soon, vacant eller ended."
+              "description": "created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended."
             },
             "building_id": {
               "anyOf": [
@@ -364,13 +365,14 @@
             "status": {
               "type": "string",
               "enum": [
+                "created",
                 "active",
                 "pending_payment",
                 "expiring_soon",
                 "vacant",
                 "ended"
               ],
-              "description": "active, pending_payment, expiring_soon, vacant eller ended."
+              "description": "created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended."
             },
             "building_id": {
               "anyOf": [

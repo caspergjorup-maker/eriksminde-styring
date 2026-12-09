@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -36,7 +36,7 @@
       {
         "name": "read_farm_data",
         "title": "Læs gårdens data",
-        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), land_leases (Forpagtningsaftaler for jord), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), building_leases (Lejeaftaler for bygninger), hunting_leases (Jagtlejeaftaler), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), forest_parcels (Skovarealer), forest_activities (Skovaktiviteter (hugst m.m.)).",
+        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), forest_parcels (Skovarealer), forest_activities (Skovaktiviteter (hugst m.m.)).",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -49,14 +49,12 @@
             "table": {
               "type": "string",
               "enum": [
+                "contracts",
                 "fields",
                 "parcels",
                 "field_parcels",
-                "land_leases",
                 "buildings",
                 "building_units",
-                "building_leases",
-                "hunting_leases",
                 "straw_inventory",
                 "straw_movements",
                 "tasks",
@@ -161,14 +159,12 @@
             "table": {
               "type": "string",
               "enum": [
+                "contracts",
                 "fields",
                 "parcels",
                 "field_parcels",
-                "land_leases",
                 "buildings",
                 "building_units",
-                "building_leases",
-                "hunting_leases",
                 "straw_inventory",
                 "straw_movements",
                 "tasks",
@@ -1398,6 +1394,7 @@
               "type": "string",
               "enum": [
                 "contact",
+                "contract",
                 "building",
                 "building_unit",
                 "machine",
@@ -1539,6 +1536,7 @@
                     "type": "string",
                     "enum": [
                       "contact",
+                      "contract",
                       "building",
                       "building_unit",
                       "machine",
@@ -1662,6 +1660,7 @@
                     "type": "string",
                     "enum": [
                       "contact",
+                      "contract",
                       "building",
                       "building_unit",
                       "machine",

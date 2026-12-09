@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildAmortization } from "@/lib/loan-math";
+import { carryOverride } from "@/lib/budget-math";
 
 export type LoanType = "annuity" | "interest_only" | "standing";
 
@@ -268,13 +269,6 @@ const lineInput = z.object({
   source_note: z.string().trim().max(500).nullable(),
   sort_order: z.number().int().default(0),
 });
-
-/** Monthly split to use when a line is carried into another year: one-off payments keep their month, everything else is spread evenly. */
-export function carryOverride(override: unknown): number[] | null {
-  if (!Array.isArray(override)) return null;
-  const nonZero = (override as number[]).filter((v) => Number(v) !== 0).length;
-  return nonZero === 1 ? (override as number[]).map(Number) : null;
-}
 
 export const createBudgetLine = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

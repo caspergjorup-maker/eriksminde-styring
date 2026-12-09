@@ -90,3 +90,18 @@ export function budgetMonthlySummary(year: number, lines: BudgetLine[], loans: B
     };
   });
 }
+
+/** Monthly split to use when a line is carried into another year: one-off payments keep their month, everything else is spread evenly. */
+export function carryOverride(override: unknown): number[] | null {
+  if (!Array.isArray(override)) return null;
+  const nonZero = (override as number[]).filter((v) => Number(v) !== 0).length;
+  return nonZero === 1 ? (override as number[]).map(Number) : null;
+}
+
+/** Fejltekst når en månedsfordeling ikke summer til årsbeløbet (tolerance 1 kr.), ellers null. */
+export function splitMismatch(annual: number, override: number[] | null): string | null {
+  if (!override) return null;
+  const sum = override.reduce((a, b) => a + b, 0);
+  if (Math.abs(sum - annual) <= 1) return null;
+  return `Månedsfordelingen summer til ${Math.round(sum)} kr., men årsbeløbet er ${Math.round(annual)} kr. De skal stemme (tolerance 1 kr.).`;
+}

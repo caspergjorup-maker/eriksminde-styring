@@ -92,3 +92,17 @@ test("kapital fra bankposter lægges i den rigtige måned og kun for kind=capita
   expect(c[9]).toBe(35750);
   expect(c[10]).toBe(0);
 });
+
+import { splitMismatch } from "./budget-math";
+
+describe("splitMismatch", () => {
+  const months = (v: number) => Array.from({ length: 12 }, () => v);
+  test("accepts a split that sums to the annual amount within 1 kr", () => {
+    expect(splitMismatch(12000, months(1000))).toBeNull();
+    expect(splitMismatch(12001, months(1000))).toBeNull();
+    expect(splitMismatch(12000, null)).toBeNull();
+  });
+  test("rejects a split that is more than 1 kr off", () => {
+    expect(splitMismatch(12002, months(1000))).toMatch(/12000 kr/);
+  });
+});

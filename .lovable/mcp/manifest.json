@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -1922,6 +1922,447 @@
                   "type": "null"
                 }
               ]
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_budget_scenario",
+        "title": "Opdatér budget",
+        "description": "Opdatér navn, år, noter eller primær-markering på et budget og returnér det opdaterede budget.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Budgettets UUID."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "is_primary": {
+              "description": "true gør dette budget til det primære og fjerner markeringen fra alle andre.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_budget_line",
+        "title": "Opret budgetlinje",
+        "description": "Opret en ny budgetlinje i et budget og returnér den. Linjen føres som standard også med over i senere budgetår, hvor den ikke allerede findes.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "scenario_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Budgettets UUID."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ],
+              "description": "income = indtægt, expense = udgift."
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Linjens tekst."
+            },
+            "annual_amount": {
+              "type": "number",
+              "minimum": -100000000,
+              "maximum": 100000000,
+              "description": "Årsbeløb i DKK."
+            },
+            "category": {
+              "description": "Kategori. Standard: andet.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "monthly_override": {
+              "anyOf": [
+                {
+                  "minItems": 12,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Månedsfordeling jan–dec (12 tal), som skal summe til årsbeløbet. null = fordel ligeligt over året."
+            },
+            "source_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sort_order": {
+              "description": "Standard: sidst i budgettet.",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "include_future": {
+              "description": "Opret også linjen i senere budgetår. Standard: true.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "scenario_id",
+            "kind",
+            "label",
+            "annual_amount"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_budget_line",
+        "title": "Opdatér budgetlinje",
+        "description": "Opdatér en budgetlinje (beløb, kategori, tekst, månedsfordeling eller note) og returnér den opdaterede linje.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Budgetlinjens UUID."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ],
+              "description": "income = indtægt, expense = udgift."
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "Kategori, fx forpagtning, bygningsudlejning, jagtleje, halm, udgifter eller andet."
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Linjens tekst."
+            },
+            "annual_amount": {
+              "type": "number",
+              "minimum": -100000000,
+              "maximum": 100000000,
+              "description": "Årsbeløb i DKK."
+            },
+            "monthly_override": {
+              "anyOf": [
+                {
+                  "minItems": 12,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Månedsfordeling jan–dec (12 tal), som skal summe til årsbeløbet. null = fordel ligeligt over året."
+            },
+            "source_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sort_order": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_budget_loan",
+        "title": "Opret lån",
+        "description": "Opret et nyt lån i et budget og returnér det.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "scenario_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Budgettets UUID."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "principal": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Hovedstol i DKK."
+            },
+            "interest_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Årlig rente som decimal, fx 0.025 = 2,5 %."
+            },
+            "term_months": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600,
+              "description": "Løbetid i måneder."
+            },
+            "loan_type": {
+              "type": "string",
+              "enum": [
+                "annuity",
+                "interest_only",
+                "standing"
+              ],
+              "description": "annuity = annuitetslån, interest_only = afdragsfrit, standing = stående lån."
+            },
+            "start_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Lånets startdato, YYYY-MM-DD."
+            },
+            "monthly_payment": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fast ydelse pr. måned (eller pr. termin ved quarterly). null = beregn ud fra hovedstol og rente."
+            },
+            "payment_frequency": {
+              "description": "Standard: monthly.",
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly"
+              ]
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sort_order": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "scenario_id",
+            "name",
+            "principal",
+            "interest_rate",
+            "term_months",
+            "loan_type",
+            "start_date"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_budget_loan",
+        "title": "Opdatér lån",
+        "description": "Opdatér et lån i budgettet (hovedstol, rente, løbetid, type, startdato, ydelse, frekvens eller noter) og returnér det opdaterede lån.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Lånets UUID."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "principal": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "Hovedstol i DKK."
+            },
+            "interest_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Årlig rente som decimal, fx 0.025 = 2,5 %."
+            },
+            "term_months": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600,
+              "description": "Løbetid i måneder."
+            },
+            "loan_type": {
+              "type": "string",
+              "enum": [
+                "annuity",
+                "interest_only",
+                "standing"
+              ],
+              "description": "annuity = annuitetslån, interest_only = afdragsfrit, standing = stående lån."
+            },
+            "start_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Lånets startdato, YYYY-MM-DD."
+            },
+            "monthly_payment": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fast ydelse pr. måned (eller pr. termin ved quarterly). null = beregn ud fra hovedstol og rente."
+            },
+            "payment_frequency": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly"
+              ],
+              "description": "quarterly = monthly_payment er ydelsen pr. termin (marts, juni, september, december)."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sort_order": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             }
           },
           "required": [

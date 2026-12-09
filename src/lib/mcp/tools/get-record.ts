@@ -72,6 +72,7 @@ export default defineTool({
       await addIn("contracts", "contracts", "id", [
         ...new Set(parcels.map((parcel) => parcel.contract_id).filter(Boolean)),
       ]);
+      await add("forest_parcels", "forest_parcels", "field_id", id);
     } else if (table === "contacts") {
       await Promise.all([
         add("invoices", "invoices", "contact_id", id),
@@ -114,6 +115,20 @@ export default defineTool({
           : Promise.resolve(),
         record.unit_id ? add("unit", "building_units", "id", record.unit_id) : Promise.resolve(),
         record.parcel_id ? add("parcel", "parcels", "id", record.parcel_id) : Promise.resolve(),
+      ]);
+    } else if (table === "forest_parcels") {
+      await Promise.all([
+        add("forest_activities", "forest_activities", "parcel_id", id),
+        record.field_id ? add("field", "fields", "id", record.field_id) : Promise.resolve(),
+      ]);
+    } else if (table === "forest_activities") {
+      await Promise.all([
+        record.parcel_id
+          ? add("forest_parcel", "forest_parcels", "id", record.parcel_id)
+          : Promise.resolve(),
+        record.contractor_id
+          ? add("contractor", "contacts", "id", record.contractor_id)
+          : Promise.resolve(),
       ]);
     } else if (table === "invoices") {
       await add("straw_movements", "straw_movements", "invoice_id", id);

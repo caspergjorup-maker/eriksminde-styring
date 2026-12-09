@@ -20,8 +20,9 @@ export const TABLES = {
   budget_scenarios: "Budgetter pr. år",
   budget_lines: "Budgetlinjer (indtægter/udgifter, månedsfordeling)",
   budget_loans: "Lån i budgettet",
-  forest_parcels: "Skovarealer",
-  forest_activities: "Skovaktiviteter (hugst m.m.)",
+  forest_parcels:
+    "Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart",
+  forest_activities: "Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen",
 } as const;
 
 export const farmTableSchema = z.enum(

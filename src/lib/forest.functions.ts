@@ -2,82 +2,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 import { resolveCreatorNames } from "./creators.server";
 import { fixedAnnualAmount } from "./contracts";
 
-// ============ Constants ============
-
-export const TREE_SPECIES = [
-  "gran",
-  "fyr",
-  "eg",
-  "boeg",
-  "birk",
-  "ahorn",
-  "blandet",
-  "andet",
-] as const;
-
-export const TREE_SPECIES_LABEL: Record<string, string> = {
-  gran: "Gran",
-  fyr: "Fyr",
-  eg: "Eg",
-  boeg: "Bøg",
-  birk: "Birk",
-  ahorn: "Ahorn",
-  blandet: "Blandet løv/nål",
-  andet: "Andet",
-};
-
-export const PARCEL_STATUS = ["aktiv", "plantet", "afdrevet", "fredet"] as const;
-export const PARCEL_STATUS_LABEL: Record<string, string> = {
-  aktiv: "Aktiv",
-  plantet: "Plantet",
-  afdrevet: "Afdrevet",
-  fredet: "Fredet",
-};
-
-export const ACTIVITY_TYPES = [
-  "hugst",
-  "udtynding",
-  "plantning",
-  "rydning",
-  "vedligehold",
-  "salg_trae",
-  "andet",
-] as const;
-
-export const ACTIVITY_TYPE_LABEL: Record<string, string> = {
-  hugst: "Hugst",
-  udtynding: "Udtynding",
-  plantning: "Plantning",
-  rydning: "Rydning",
-  vedligehold: "Vedligehold",
-  salg_trae: "Salg af træ",
-  andet: "Andet",
-};
-
-export const HUNTING_SPECIES = [
-  "raavildt",
-  "kronvildt",
-  "daadyr",
-  "vildsvin",
-  "raev",
-  "fasan",
-  "and",
-  "andet",
-] as const;
-
-export const HUNTING_SPECIES_LABEL: Record<string, string> = {
-  raavildt: "Råvildt",
-  kronvildt: "Kronvildt",
-  daadyr: "Dådyr",
-  vildsvin: "Vildsvin",
-  raev: "Ræv",
-  fasan: "Fasan",
-  and: "And",
-  andet: "Andet",
-};
+// Constants live in ./forest so Claude's tools and the app share them.
+export {
+  TREE_SPECIES,
+  TREE_SPECIES_LABEL,
+  PARCEL_STATUS,
+  PARCEL_STATUS_LABEL,
+  ACTIVITY_TYPES,
+  ACTIVITY_TYPE_LABEL,
+  HUNTING_SPECIES,
+  HUNTING_SPECIES_LABEL,
+} from "./forest";
 
 // ============ Types ============
 
@@ -92,6 +31,10 @@ export type ForestParcelRow = {
   status: string | null;
   notes: string | null;
   created_at: string;
+  field_id: string | null;
+  field_name: string | null;
+  geometry: Json | null;
+  planting_year: number | null;
 };
 
 export type ForestActivityRow = {
@@ -143,6 +86,7 @@ const parcelInput = z.object({
   area_ha: z.number().min(0).max(100000).nullable().optional(),
   tree_species: z.string().trim().max(60).nullable().optional(),
   average_age_years: z.number().int().min(0).max(500).nullable().optional(),
+  planting_year: z.number().int().min(1700).max(2200).nullable().optional(),
   estimated_harvest_year_from: z.number().int().min(1900).max(2200).nullable().optional(),
   estimated_harvest_year_to: z.number().int().min(1900).max(2200).nullable().optional(),
   status: z.string().trim().max(40).nullable().optional(),
@@ -183,9 +127,15 @@ function nullify<T extends Record<string, unknown>>(o: T): T {
 export const listForestParcels = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ForestParcelRow[]> => {
-    const { data, error } = await context.supabase.from("forest_parcels").select("*").order("name");
+    const { data, error } = await context.supabase
+      .from("forest_parcels")
+      .select("*, fields:field_id(name)")
+      .order("name");
     if (error) throw new Error(error.message);
-    return (data ?? []) as ForestParcelRow[];
+    return (data ?? []).map((r) => {
+      const { fields, ...rest } = r as typeof r & { fields?: { name: string } | null };
+      return { ...rest, field_name: fields?.name ?? null };
+    }) as ForestParcelRow[];
   });
 
 export const createForestParcel = createServerFn({ method: "POST" })

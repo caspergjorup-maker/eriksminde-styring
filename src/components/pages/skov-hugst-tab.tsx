@@ -79,7 +79,13 @@ const empty: FormState = {
   notes: "",
 };
 
-export function HugstPage() {
+export function HugstPage({
+  parcelId,
+  onParcelChange,
+}: {
+  parcelId?: string | undefined;
+  onParcelChange?: (parcelId: string | undefined) => void;
+}) {
   const qc = useQueryClient();
   const list = useServerFn(listForestActivities);
   const listParcels = useServerFn(listForestParcels);
@@ -123,9 +129,13 @@ export function HugstPage() {
     { key: "cost", label: "Omkostning", type: "number", get: (r) => r.cost != null ? Number(r.cost) : null, sortable: true, sortValue: (r) => r.cost != null ? Number(r.cost) : null },
     { key: "revenue", label: "Indtægt", type: "number", get: (r) => r.revenue != null ? Number(r.revenue) : null, sortable: true, sortValue: (r) => r.revenue != null ? Number(r.revenue) : null },
   ];
+  const [localParcel, setLocalParcel] = useState<string | undefined>(undefined);
+  const parcelFilter = onParcelChange ? parcelId : localParcel;
+  const setParcelFilter = onParcelChange ?? setLocalParcel;
+  const parcelRows = parcelFilter ? rows.filter((r) => r.parcel_id === parcelFilter) : rows;
   const baseFiltered = yearFilter === "all"
-    ? rows
-    : rows.filter((r) => r.activity_date && new Date(r.activity_date).getFullYear() === Number(yearFilter));
+    ? parcelRows
+    : parcelRows.filter((r) => r.activity_date && new Date(r.activity_date).getFullYear() === Number(yearFilter));
   const tableFilters = useTableFilters({
     rows: baseFiltered,
     columns: cols,
@@ -156,7 +166,14 @@ export function HugstPage() {
           <h1 className="text-2xl font-semibold text-[var(--brand-900)]">Hugst & aktivitet</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Skovaktiviteter, omkostninger og indtægter</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          <Select value={parcelFilter ?? "all"} onValueChange={(v) => setParcelFilter(v === "all" ? undefined : v)}>
+            <SelectTrigger className="w-48" aria-label="Vælg parcel"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle parceller</SelectItem>
+              {parcels.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <Select value={yearFilter} onValueChange={setYearFilter}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -228,6 +245,7 @@ export function HugstPage() {
       <ActivityDialog
         open={open}
         editing={editing}
+        defaultParcelId={parcelFilter}
         parcels={parcels}
         contacts={contacts}
         onOpenChange={(o) => { if (!o) { setCreating(false); setEditing(null); } }}
@@ -276,10 +294,11 @@ export function HugstPage() {
 }
 
 function ActivityDialog({
-  open, editing, parcels, contacts, onOpenChange, onSubmit,
+  open, editing, defaultParcelId, parcels, contacts, onOpenChange, onSubmit,
 }: {
   open: boolean;
   editing: ForestActivityRow | null;
+  defaultParcelId?: string | undefined;
   parcels: { id: string; name: string }[];
   contacts: { id: string; name: string }[];
   onOpenChange: (o: boolean) => void;
@@ -301,7 +320,7 @@ function ActivityDialog({
       cost: editing.cost != null ? String(editing.cost) : "",
       revenue: editing.revenue != null ? String(editing.revenue) : "",
       notes: editing.notes ?? "",
-    } : empty);
+    } : { ...empty, parcel_id: defaultParcelId ?? NONE });
   }
 
   const margin = (Number(values.revenue) || 0) - (Number(values.cost) || 0);
@@ -335,7 +354,7 @@ function ActivityDialog({
             <div className="space-y-1.5">
               <Label>Parcel</Label>
               <Select value={values.parcel_id} onValueChange={(v) => setValues({ ...values, parcel_id: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Parcel"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE}>—</SelectItem>
                   {parcels.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}

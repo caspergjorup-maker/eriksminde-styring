@@ -1017,9 +1017,12 @@ export type Database = {
           created_at: string
           estimated_harvest_year_from: number | null
           estimated_harvest_year_to: number | null
+          field_id: string | null
+          geometry: Json | null
           id: string
           name: string
           notes: string | null
+          planting_year: number | null
           status: string | null
           tree_species: string | null
         }
@@ -1030,9 +1033,12 @@ export type Database = {
           created_at?: string
           estimated_harvest_year_from?: number | null
           estimated_harvest_year_to?: number | null
+          field_id?: string | null
+          geometry?: Json | null
           id?: string
           name: string
           notes?: string | null
+          planting_year?: number | null
           status?: string | null
           tree_species?: string | null
         }
@@ -1042,13 +1048,24 @@ export type Database = {
           created_at?: string
           estimated_harvest_year_from?: number | null
           estimated_harvest_year_to?: number | null
+          field_id?: string | null
+          geometry?: Json | null
           id?: string
           name?: string
           notes?: string | null
+          planting_year?: number | null
           status?: string | null
           tree_species?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "forest_parcels_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "fields"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hunting_leases: {
         Row: {
@@ -1780,6 +1797,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      geojson_area_ha: { Args: { geom: Json }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

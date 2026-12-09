@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -533,7 +533,7 @@
       {
         "name": "read_farm_data",
         "title": "Læs gårdens data",
-        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), forest_parcels (Skovarealer), forest_activities (Skovaktiviteter (hugst m.m.)).",
+        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), forest_parcels (Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart), forest_activities (Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen).",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -2859,6 +2859,563 @@
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_forest_parcel",
+        "title": "Opret skovparcel",
+        "description": "Opret en skovparcel. Marker med use_type skov får automatisk en parcel, så tjek forest_parcels først. Med field_id kobles parcellen til en skovmark og overtager dens omrids og areal.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "description": "Parcellens navn."
+            },
+            "field_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på marken (fields.id) parcellen hører til. Marken skal have use_type skov og må ikke være koblet til en anden parcel. Parcellen overtager markens omrids og areal. null fjerner koblingen."
+            },
+            "area_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Areal i hektar. Udelades det ved kobling til en mark, beregnes det fra markens omrids."
+            },
+            "tree_species": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hovedtræart. Appen bruger: gran, fyr, eg, boeg, birk, ahorn, blandet, andet."
+            },
+            "planting_year": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Plantningsår."
+            },
+            "average_age_years": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Gennemsnitsalder i år."
+            },
+            "estimated_harvest_year_from": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1900,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estimated_harvest_year_to": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1900,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "aktiv",
+                "plantet",
+                "afdrevet",
+                "fredet"
+              ],
+              "description": "aktiv, plantet, afdrevet eller fredet."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_forest_parcel",
+        "title": "Ret skovparcel",
+        "description": "Ret valgfrie felter på en skovparcel og returnér den opdaterede parcel. Udeladte felter bevares; null fjerner en valgfri oplysning. field_id kobler parcellen til en mark med use_type skov (parcellen overtager markens omrids og areal), og null fjerner koblingen.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Skovparcellens UUID."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "field_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på marken (fields.id) parcellen hører til. Marken skal have use_type skov og må ikke være koblet til en anden parcel. Parcellen overtager markens omrids og areal. null fjerner koblingen."
+            },
+            "area_ha": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Areal i hektar. Udelades det ved kobling til en mark, beregnes det fra markens omrids."
+            },
+            "tree_species": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hovedtræart. Appen bruger: gran, fyr, eg, boeg, birk, ahorn, blandet, andet."
+            },
+            "planting_year": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Plantningsår."
+            },
+            "average_age_years": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Gennemsnitsalder i år."
+            },
+            "estimated_harvest_year_from": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1900,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estimated_harvest_year_to": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1900,
+                  "maximum": 2200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "aktiv",
+                "plantet",
+                "afdrevet",
+                "fredet"
+              ],
+              "description": "aktiv, plantet, afdrevet eller fredet."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_forest_activity",
+        "title": "Opret skovaktivitet",
+        "description": "Registrér en skovaktivitet (hugst, udtynding, plantning m.m.) med dato, volumen, omkostning og indtægt, normalt på en skovparcel via parcel_id.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "activity_type": {
+              "type": "string",
+              "enum": [
+                "hugst",
+                "udtynding",
+                "plantning",
+                "rydning",
+                "vedligehold",
+                "salg_trae",
+                "andet"
+              ],
+              "description": "hugst, udtynding, plantning, rydning, vedligehold, salg_trae eller andet."
+            },
+            "parcel_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på skovparcellen (forest_parcels.id) aktiviteten hører til."
+            },
+            "activity_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dato, YYYY-MM-DD."
+            },
+            "contractor_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på entreprenøren i contacts."
+            },
+            "volume_m3": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Volumen i m³."
+            },
+            "quantity_units": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Antal enheder."
+            },
+            "cost": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omkostning i DKK."
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Indtægt i DKK."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "activity_type"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_forest_activity",
+        "title": "Ret skovaktivitet",
+        "description": "Ret valgfrie felter på en skovaktivitet og returnér den opdaterede aktivitet. Udeladte felter bevares; null fjerner en valgfri oplysning. parcel_id flytter aktiviteten til en anden skovparcel.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false,
+          "idempotentHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Skovaktivitetens UUID."
+            },
+            "activity_type": {
+              "type": "string",
+              "enum": [
+                "hugst",
+                "udtynding",
+                "plantning",
+                "rydning",
+                "vedligehold",
+                "salg_trae",
+                "andet"
+              ],
+              "description": "hugst, udtynding, plantning, rydning, vedligehold, salg_trae eller andet."
+            },
+            "parcel_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på skovparcellen (forest_parcels.id) aktiviteten hører til."
+            },
+            "activity_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dato, YYYY-MM-DD."
+            },
+            "contractor_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID på entreprenøren i contacts."
+            },
+            "volume_m3": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Volumen i m³."
+            },
+            "quantity_units": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Antal enheder."
+            },
+            "cost": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omkostning i DKK."
+            },
+            "revenue": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Indtægt i DKK."
+            },
+            "notes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [

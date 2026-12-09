@@ -36,3 +36,7 @@
 - Use `isActiveContract` for the agreement register's active totals; draft statuses must not count as active even when their dates are current.
 - Use `fixedAnnualAmount` for contract income projections; usage billing preserves any stored annual amount but contributes no fixed income.
 - Store multiple building links in `contracts.building_ids`, synchronize the legacy primary `building_id` on writes, and validate buildings and units through `contracts-relations.ts`; one contract must remain one income row.
+
+## Forest
+- `forest_parcels.field_id` links a parcel to a `fields` row with `use_type = 'skov'` (one parcel per field); the `fields_sync_forest_parcel` database trigger creates, relinks, mirrors geometry/area and unlinks, so no app or MCP write path duplicates that logic.
+- Manual links (MCP `field_id`) validate through `resolveForestFieldLink` in `src/lib/forest-relations.ts`; forest constants live in client-safe `src/lib/forest.ts`, and `tree_species` is the parcel's main species, so no second species column is added.

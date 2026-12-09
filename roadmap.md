@@ -22,3 +22,10 @@
 - [x] Bevar eksisterende tilknytninger og tilføj flervalg i aftaler og Claude
 - [x] Vis samme aftale ved alle valgte bygninger uden at duplikere årsbeløb
 - [x] Test tilknytning, rettelse og genåbning
+
+# Skovparceller koblet til marker
+- [x] Kobling, plantningsår og omrids på skovparceller; dublet af "Skov ved gården" fjernet; én parcel pr. skovmark
+- [x] Automatisk oprettelse, kobling og frakobling når en marks type ændres
+- [x] Link fra mark til skovparcel, markens navn og omrids på parcellen, aktiviteter valgt pr. parcel
+- [x] Claude kan oprette og rette skovparceller og skovaktiviteter; testet og kontrolleret i appen
+

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useNavigate } from "@tanstack/react-router";
-import { Pencil, MapPin, Trash2, Plus, X, Check } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Pencil, MapPin, Trash2, Plus, X, Check, Trees } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -13,6 +13,7 @@ import {
   type MatrikelRow,
 } from "@/lib/use-matrikel";
 import { SOIL_TYPES, updateField, deleteField, setFieldParcels } from "@/lib/fields.functions";
+import { listForestParcels } from "@/lib/forest.functions";
 
 import {
   AlertDialog,
@@ -172,12 +173,22 @@ export function MarkerPage() {
   const update = useServerFn(updateField);
   const del = useServerFn(deleteField);
   const navigate = useNavigate();
+  const listForest = useServerFn(listForestParcels);
+  const { data: forestParcels = [] } = useQuery({
+    queryKey: ["forest-parcels"],
+    queryFn: () => listForest(),
+  });
+  const forestParcelByField = useMemo(
+    () => new Map(forestParcels.flatMap((p) => (p.field_id ? [[p.field_id, p] as const] : []))),
+    [forestParcels],
+  );
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: () => {
       toast.success("Mark slettet");
       qc.invalidateQueries({ queryKey: ["matrikel-data"] });
+      qc.invalidateQueries({ queryKey: ["forest-parcels"] });
       setDeleting(null);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -200,6 +211,7 @@ export function MarkerPage() {
     mutationFn: (payload: UpdatePayload) => update({ data: payload }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["matrikel-data"] });
+      qc.invalidateQueries({ queryKey: ["forest-parcels"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -345,6 +357,16 @@ export function MarkerPage() {
                     ) : (
                       "—"
                     )}
+                    {forestParcelByField.has(f.id) && (
+                      <Link
+                        to="/skov"
+                        search={{ parcel: forestParcelByField.get(f.id)?.id }}
+                        className="ml-2 inline-flex items-center gap-1 text-[11px] text-[var(--brand-900)] underline whitespace-nowrap"
+                        aria-label={`Skovparcel for ${f.name}`}
+                      >
+                        <Trees className="h-3 w-3" /> Skovparcel
+                      </Link>
+                    )}
                   </td>
                   <td
                     className="px-3 py-2 text-right tabular-nums text-muted-foreground"
@@ -477,6 +499,7 @@ export function MarkerPage() {
         onOpenChange={(o) => { if (!o) setEditing(null); }}
         onSaved={() => {
           qc.invalidateQueries({ queryKey: ["matrikel-data"] });
+      qc.invalidateQueries({ queryKey: ["forest-parcels"] });
           setEditing(null);
         }}
       />
@@ -775,6 +798,7 @@ function ParcelPicker({
     onSuccess: () => {
       toast.success("Matrikler opdateret");
       qc.invalidateQueries({ queryKey: ["matrikel-data"] });
+      qc.invalidateQueries({ queryKey: ["forest-parcels"] });
       setOpen(false);
     },
     onError: (e: Error) => toast.error(e.message),

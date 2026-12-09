@@ -29,7 +29,7 @@ export const contractFields = {
   notice_months: fields.notice_months.describe(
     "Opsigelsesvarsel i hele måneder; null = ikke angivet.",
   ),
-  status: fields.status.describe("active, pending_payment, expiring_soon, vacant eller ended."),
+  status: fields.status.describe("created = oprettet, men endnu ikke aktiv; active, pending_payment, expiring_soon, vacant eller ended."),
   building_id: fields.building_id.describe("Bygningens UUID; null fjerner tilknytningen."),
   unit_id: fields.unit_id.describe(
     "Enhedens UUID. Skal høre til building_id; null fjerner tilknytningen.",

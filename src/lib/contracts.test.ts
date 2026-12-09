@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
-import { contractSchema, installmentAmount } from "./contracts";
+import { contractSchema, installmentAmount, isActiveContract } from "./contracts";
 const values = {
   name: "Jordforpagtning",
   kind: "land",
@@ -32,3 +32,9 @@ test("månedlig termin er en tolvtedel af årsbeløbet", () =>
 test("kvartalsvis termin er en fjerdedel af årsbeløbet", () =>
   expect(installmentAmount(60000, "quarterly")).toBe(15000));
 test("årlig termin er årsbeløbet", () => expect(installmentAmount(60000, "yearly")).toBe(60000));
+test("en aftale kan gemmes som oprettet uden at være aktiv", () => {
+  const created = contractSchema.parse({ ...values, status: "created" });
+  expect(created.status).toBe("created");
+  expect(isActiveContract(created, "2026-12-09")).toBe(false);
+  expect(isActiveContract({ ...created, status: "active" }, "2026-12-09")).toBe(true);
+});

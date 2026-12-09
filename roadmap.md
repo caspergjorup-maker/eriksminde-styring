@@ -8,3 +8,7 @@
 - [x] To aftaleværktøjer med fælles validering og medlemsadgang
 - [x] Tests af oprettelse, delvise rettelser og ugyldige aftaler
 - [x] Kontrol af gemte aftaler i appen og generering af Claude-værktøjslisten
+
+# Aftalestatus Oprettet
+- [x] Tilføj status i gemte aftaler, statusvalg og Claude; hold den ude af aktive aftaler
+- [x] Test og kontrollér gemning og genåbning i appen

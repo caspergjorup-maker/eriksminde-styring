@@ -1,0 +1,2 @@
+ALTER TABLE public.contracts DROP CONSTRAINT contracts_status_check;
+ALTER TABLE public.contracts ADD CONSTRAINT contracts_status_check CHECK (status IN ('created','active','pending_payment','expiring_soon','vacant','ended'));

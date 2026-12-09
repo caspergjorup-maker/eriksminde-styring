@@ -63,3 +63,9 @@ test("ugyldige datoer afvises", () => {
     }),
   ).toThrow();
 });
+test("Claude kan oprette og rette til status oprettet", () => {
+  expect(prepareContractCreate({ name: "Ny aftale", kind: "land", annual_amount: 300000, status: "created" }).status).toBe("created");
+  const { patch, merged } = prepareContractUpdate(current, { status: "created" });
+  expect(patch).toEqual({ status: "created" });
+  expect(merged).toEqual({ ...current, status: "created" });
+});

@@ -8,6 +8,7 @@ export const CONTRACT_KIND_LABEL = {
   other: "Andet",
 };
 export const CONTRACT_STATUSES = [
+  "created",
   "active",
   "pending_payment",
   "expiring_soon",
@@ -15,6 +16,7 @@ export const CONTRACT_STATUSES = [
   "ended",
 ] as const;
 export const CONTRACT_STATUS_LABEL = {
+  created: "Oprettet",
   active: "Aktiv",
   pending_payment: "Afventer betaling",
   expiring_soon: "Udløber snart",
@@ -55,6 +57,16 @@ export const contractSchema = z
     path: ["contract_end"],
   });
 export type ContractInput = z.infer<typeof contractSchema>;
+export function isActiveContract(
+  contract: { status: string; contract_start: string | null; contract_end: string | null },
+  today: string,
+): boolean {
+  return (
+    ["active", "pending_payment", "expiring_soon"].includes(contract.status) &&
+    (!contract.contract_start || contract.contract_start <= today) &&
+    (!contract.contract_end || contract.contract_end >= today)
+  );
+}
 export function installmentAmount(
   annual: number,
   frequency: ContractInput["payment_frequency"],

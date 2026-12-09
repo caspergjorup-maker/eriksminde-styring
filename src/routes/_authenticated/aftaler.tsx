@@ -34,9 +34,11 @@ import {
 import {
   CONTRACT_KINDS,
   CONTRACT_KIND_LABEL,
+  CONTRACT_STATUSES,
   CONTRACT_STATUS_LABEL,
   PAYMENT_FREQUENCY_LABEL,
   installmentAmount,
+  isActiveContract,
   type ContractInput,
 } from "@/lib/contracts";
 import { getSignedDownloadUrl } from "@/lib/documents.functions";
@@ -92,20 +94,14 @@ function AgreementsPage() {
   const filtered = rows.filter(
     (r) =>
       (kind === "all" || r.kind === kind) &&
-      (status === "all" || (status === "ended" ? r.status === "ended" : r.status !== "ended")) &&
+      (status === "all" || (status === "open" ? r.status !== "ended" : r.status === status)) &&
       [r.name, r.contact?.name, r.building?.name, r.unit?.name, r.notes]
         .filter(Boolean)
         .join(" ")
         .toLocaleLowerCase("da")
         .includes(search.toLocaleLowerCase("da")),
   );
-  const active = rows.filter(
-    (r) =>
-      r.status !== "ended" &&
-      r.status !== "vacant" &&
-      (!r.contract_start || r.contract_start <= today) &&
-      (!r.contract_end || r.contract_end >= today),
-  );
+  const active = rows.filter((r) => isActiveContract(r, today));
   async function refresh() {
     await Promise.all(
       [
@@ -202,7 +198,9 @@ function AgreementsPage() {
           <SelectContent>
             <SelectItem value="all">Alle statusser</SelectItem>
             <SelectItem value="open">Ikke afsluttede</SelectItem>
-            <SelectItem value="ended">Afsluttede</SelectItem>
+            {CONTRACT_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>{CONTRACT_STATUS_LABEL[s]}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

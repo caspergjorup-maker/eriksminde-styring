@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { fixedAnnualAmount } from "./contracts";
+import { fixedAnnualAmount, isActiveContract } from "./contracts";
 
 export const UNIT_LEASE_STATUSES = ["udlejet", "ledig", "intern_brug"] as const;
 export type UnitLeaseStatus = (typeof UNIT_LEASE_STATUSES)[number];
@@ -93,7 +93,7 @@ function pickLease(
 ): UnitLeaseSummary | null {
   if (!rows || rows.length === 0) return null;
   const sorted = rows
-    .filter((r) => r.status !== "ended" && r.status !== "vacant")
+    .filter((r) => typeof r.status === "string" && isActiveContract({ status: r.status }))
     .sort((a, b) => {
       const ae = a.contract_end as string | null;
       const be = b.contract_end as string | null;

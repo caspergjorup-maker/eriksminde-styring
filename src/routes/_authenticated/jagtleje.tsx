@@ -16,6 +16,7 @@ import {
   type HuntingLeaseRow,
   type HuntingRecordRow,
 } from "@/lib/forest.functions";
+import { isActiveContract } from "@/lib/contracts";
 import { formatDKK } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,8 +100,9 @@ function JagtlejePage() {
   const [creatingRecord, setCreatingRecord] = useState(false);
   const [toDeleteRecord, setToDeleteRecord] = useState<HuntingRecordRow | null>(null);
 
-  const totalFee = leases.reduce((s, l) => s + Number(l.annual_fee ?? 0), 0);
-  const totalArea = leases.reduce((s, l) => s + Number(l.area_ha ?? 0), 0);
+  const activeLeases = leases.filter(isActiveContract);
+  const totalFee = activeLeases.reduce((s, l) => s + Number(l.annual_fee ?? 0), 0);
+  const totalArea = activeLeases.reduce((s, l) => s + Number(l.area_ha ?? 0), 0);
 
   const recordDeleteMut = useMutation({
     mutationFn: (id: string) => removeRecord({ data: { id } }),
@@ -125,8 +127,10 @@ function JagtlejePage() {
 
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-card border border-border rounded-xl p-4">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Aftaler</div>
-          <div className="text-2xl font-semibold mt-1 tabular-nums">{leases.length}</div>
+          <div className="text-xs uppercase tracking-wide text-muted-foreground">
+            Aktive aftaler
+          </div>
+          <div className="text-2xl font-semibold mt-1 tabular-nums">{activeLeases.length}</div>
         </div>
         <div className="bg-card border border-border rounded-xl p-4">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">

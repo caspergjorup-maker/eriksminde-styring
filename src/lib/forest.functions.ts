@@ -61,6 +61,7 @@ export type HuntingLeaseRow = {
   annual_fee: number | null;
   contract_start: string | null;
   contract_end: string | null;
+  status: string;
   notes: string | null;
   created_at: string;
   tenant_name?: string | null;

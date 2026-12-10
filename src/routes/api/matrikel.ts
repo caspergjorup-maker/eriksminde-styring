@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parseMatrikelGml } from "@/lib/matrikel-gml";
-import { fixedAnnualAmount } from "@/lib/contracts";
+import { ACTIVE_CONTRACT_STATUSES, fixedAnnualAmount, isActiveContract } from "@/lib/contracts";
 
 type WfsFeature = {
   type: "Feature";
@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/matrikel")({
           `id, contract_id, matrikel_id, ejerlav, use_type, net_area_ha, field_area_ha, notes, custom_geometry,
              field_parcels:field_parcels ( fields:field_id ( id, name, use_type, notes, lease_area_ha, lease_price_per_ha, soil_type, is_drained, has_irrigation, eligible_area_ha, non_eligible_area_ha, geometry ) ),
              contract:contracts!parcels_contract_id_fkey (
-               annual_amount, billing_form, price_per_ha, area_ha, contract_start, contract_end,
+               annual_amount, billing_form, price_per_ha, area_ha, contract_start, contract_end, status,
                leaseholder:contact_id ( name, phone, email )
              )`,
         );
@@ -127,13 +127,14 @@ export const Route = createFileRoute("/api/matrikel")({
             "id,parcel_id,annual_amount,billing_form,price_per_ha,area_ha,contract_start,contract_end,leaseholder:contact_id(name,phone,email)",
           )
           .eq("kind", "land")
-          .neq("status", "ended")
+          .in("status", ACTIVE_CONTRACT_STATUSES)
           .order("contract_end", { ascending: false })
           .limit(1000);
         if (contractError)
           return Response.json({ error: "Aftaleoplysninger kunne ikke hentes." }, { status: 500 });
         const list = (parcels ?? []).map((p) => {
-          const contract = linkedContracts?.find((c) => c.parcel_id === p.id) ?? p.contract;
+          const inheritedContract = p.contract && isActiveContract(p.contract) ? p.contract : null;
+          const contract = linkedContracts?.find((c) => c.parcel_id === p.id) ?? inheritedContract;
           return {
             ...p,
             land_leases: contract

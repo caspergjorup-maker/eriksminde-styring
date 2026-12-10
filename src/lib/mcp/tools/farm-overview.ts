@@ -2,17 +2,13 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { supabaseForUser, json } from "../supabase";
 import { budgetMonthlySummary } from "@/lib/budget-math";
-import { fixedAnnualAmount, contractBuildingIds } from "@/lib/contracts";
+import { fixedAnnualAmount, contractBuildingIds, isActiveContract } from "@/lib/contracts";
 import type { BudgetLine, BudgetLoan } from "@/lib/budget.functions";
 
 function byDueDate(a: any, b: any) {
   if (!a.due_date) return 1;
   if (!b.due_date) return -1;
   return a.due_date.localeCompare(b.due_date);
-}
-
-function activeOn(date: string, start: string | null, end: string | null) {
-  return (!start || start <= date) && (!end || end >= date);
 }
 
 export default defineTool({
@@ -111,11 +107,7 @@ export default defineTool({
     );
 
     const activeLeases = ((contractsRes.data ?? []) as any[])
-      .filter(
-        (lease) =>
-          ["active", "expiring_soon", "pending_payment"].includes(lease.status) &&
-          activeOn(today, lease.contract_start, lease.contract_end),
-      )
+      .filter((lease) => isActiveContract(lease))
       .map((lease) => ({
         kind: lease.kind,
         id: lease.id,

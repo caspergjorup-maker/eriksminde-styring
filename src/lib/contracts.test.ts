@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
 import {
+  ACTIVE_CONTRACT_STATUSES,
   contractSchema,
   installmentAmount,
   isActiveContract,
@@ -45,6 +46,15 @@ test("en aftale kan gemmes som oprettet uden at være aktiv", () => {
   expect(created.status).toBe("created");
   expect(isActiveContract(created)).toBe(false);
   expect(isActiveContract({ ...created, status: "active" })).toBe(true);
+});
+test("kun aktive statusser tæller som aktuelle aftaler", () => {
+  expect(ACTIVE_CONTRACT_STATUSES).toEqual(["active", "pending_payment", "expiring_soon"]);
+  for (const status of ["created", "vacant", "ended"]) {
+    expect(isActiveContract({ status })).toBe(false);
+  }
+  for (const status of ["active", "pending_payment", "expiring_soon"]) {
+    expect(isActiveContract({ status })).toBe(true);
+  }
 });
 test("status Aktiv tæller som aktiv uanset start- og slutdato", () => {
   const future = contractSchema.parse({

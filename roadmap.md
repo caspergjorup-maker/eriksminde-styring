@@ -1,35 +1,46 @@
 # Aftaler
+
 - [x] Samlet aftaleregister med medlemsadgang og bevaring af eksisterende aftaler
 - [x] Aftaler i venstremenuen med oprettelse, redigering, dokument og betalingsoplysninger
 - [x] Flyt aftaleadministration fra jord, bygninger og jagt; opdater overblik, kort og MCP
 - [x] Tests og kontrol med en indlogget bruger på computer og mobil
 
 # Claude: opret og ret aftaler
+
 - [x] To aftaleværktøjer med fælles validering og medlemsadgang
 - [x] Tests af oprettelse, delvise rettelser og ugyldige aftaler
 - [x] Kontrol af gemte aftaler i appen og generering af Claude-værktøjslisten
 
 # Aftalestatus Oprettet
+
 - [x] Tilføj status i gemte aftaler, statusvalg og Claude; hold den ude af aktive aftaler
 - [x] Test og kontrollér gemning og genåbning i appen
 
 # Afregningsform
+
 - [x] Gem Fast beløb / Efter forbrug og tilføj valget i appen og Claude
 - [x] Udelad forbrugsaftaler fra faste indtægter i aftaler og relaterede visninger
 - [x] Test og kontrollér oprettelse, rettelse og genåbning
 
 # Flere bygninger pr. aftale
+
 - [x] Bevar eksisterende tilknytninger og tilføj flervalg i aftaler og Claude
 - [x] Vis samme aftale ved alle valgte bygninger uden at duplikere årsbeløb
 - [x] Test tilknytning, rettelse og genåbning
 
 # Skovparceller koblet til marker
+
 - [x] Kobling, plantningsår og omrids på skovparceller; dublet af "Skov ved gården" fjernet; én parcel pr. skovmark
 - [x] Automatisk oprettelse, kobling og frakobling når en marks type ændres
 - [x] Link fra mark til skovparcel, markens navn og omrids på parcellen, aktiviteter valgt pr. parcel
 - [x] Claude kan oprette og rette skovparceller og skovaktiviteter; testet og kontrolleret i appen
 
 # Korttegnet areal på marker
+
 - [x] Find kilden til de forkerte hektartal og fjern hele matriklens areal som erstatning for en mark uden tegning
 - [x] Kontrollér viste arealer og total i appen
 
+# Aktuelle lejeindtægter følger aftalestatus
+- [x] Oprettede, ledige og afsluttede aftaler tælles ikke som aktuel bygnings- eller jagtleje
+- [x] Samme statusregel på bygningskort, lejemål, jordforpagtning, matrikelkort, Overblik og Claude; historiske jagtrapporter bevarer alle aftaler
+- [x] 40 tests bestået; bygningsleje 10.483 kr./2 lejemål, jagtleje 0 kr./0 aktive og aktiv aftaletotal 425.800 kr. kontrolleret i appen

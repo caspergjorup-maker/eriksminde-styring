@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
-import { fixedAnnualAmount, contractBuildingIds } from "./contracts";
+import { ACTIVE_CONTRACT_STATUSES, fixedAnnualAmount, contractBuildingIds } from "./contracts";
 
 export const BUILDING_TYPES = [
   "stuehus",
@@ -185,8 +185,7 @@ export const listBuildingsWithLeases = createServerFn({ method: "GET" })
         .select(
           "id, building_id, building_ids, annual_amount, billing_form, deposit, contract_start, contract_end, status, tenant:contacts!contracts_contact_id_fkey(id,name,phone,email)",
         )
-        .neq("status", "ended")
-        .neq("status", "vacant")
+        .in("status", ACTIVE_CONTRACT_STATUSES)
         .order("id")
         .limit(1000),
     ]);
@@ -259,8 +258,7 @@ export const listBuildingLeases = createServerFn({ method: "GET" })
         "id, created_by, building_id, building_ids, unit_id, contact_id, annual_amount, billing_form, deposit, contract_start, contract_end, status, notes, buildings:building_id(name), building_units:unit_id(name), contacts:contact_id(name)",
       )
       .eq("kind", "building")
-      .neq("status", "ended")
-      .neq("status", "vacant")
+      .in("status", ACTIVE_CONTRACT_STATUSES)
       .order("contract_end", { ascending: true, nullsFirst: false })
       .limit(1000);
     if (error) throw new Error(error.message);

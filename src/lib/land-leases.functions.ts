@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCreatorNames } from "./creators.server";
-import { fixedAnnualAmount } from "./contracts";
+import { ACTIVE_CONTRACT_STATUSES, fixedAnnualAmount } from "./contracts";
 
 export type LandLease = {
   id: string;
@@ -37,6 +37,7 @@ export const listLandLeases = createServerFn({ method: "GET" })
         "id, created_by, contact_id, area_ha, price_per_ha, annual_amount, billing_form, contract_start, contract_end, notes, contacts:contact_id(name), parcels:parcels!parcels_contract_id_fkey(field_parcels(fields(name))), parcel:parcels!contracts_parcel_id_fkey(field_parcels(fields(name)))",
       )
       .eq("kind", "land")
+      .in("status", ACTIVE_CONTRACT_STATUSES)
       .order("contract_end", { ascending: true, nullsFirst: false })
       .limit(1000);
     if (error) throw new Error(error.message);

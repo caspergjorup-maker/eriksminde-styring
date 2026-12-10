@@ -15,6 +15,11 @@ export const CONTRACT_STATUSES = [
   "vacant",
   "ended",
 ] as const;
+export const ACTIVE_CONTRACT_STATUSES: readonly string[] = [
+  "active",
+  "pending_payment",
+  "expiring_soon",
+];
 export const CONTRACT_STATUS_LABEL = {
   created: "Oprettet",
   active: "Aktiv",
@@ -91,7 +96,7 @@ export function fixedAnnualAmount(contract: {
 }
 /** Active follows the chosen status alone; contract dates do not decide it. */
 export function isActiveContract(contract: { status: string }): boolean {
-  return ["active", "pending_payment", "expiring_soon"].includes(contract.status);
+  return ACTIVE_CONTRACT_STATUSES.includes(contract.status);
 }
 export function createdContractsAnnualAmount(
   contracts: Array<{ status: string; billing_form?: unknown; annual_amount: unknown }>,

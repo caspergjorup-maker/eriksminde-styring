@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { ACTIVE_CONTRACT_STATUSES } from "@/lib/contracts";
 
 export type DashboardSummary = {
   yearRevenue: number;
@@ -63,8 +64,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
         .select(
           "id, name, kind, contract_end, status, buildings:building_id(name), contacts:contact_id(name)",
         )
-        .neq("status", "ended")
-        .neq("status", "vacant")
+        .in("status", ACTIVE_CONTRACT_STATUSES)
         .order("contract_end")
         .limit(1000),
       supabase

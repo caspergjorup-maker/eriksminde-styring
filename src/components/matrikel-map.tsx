@@ -704,7 +704,7 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
           </form>
         )}
 
-        <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-border bg-muted">
+        <div className="relative isolate h-[72vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-border bg-muted">
           <div ref={mapEl} className="absolute inset-0" data-testid="field-map" />
 
           {isLoading && (

@@ -1,5 +1,6 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 
 import { ACTIVITY_TYPES, PARCEL_STATUS, TREE_SPECIES } from "@/lib/forest";
 
@@ -7,9 +8,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Brug YYYY-MM-DD");
 
 /** Fields Claude can set on a forest parcel; create and update share them. */
 export const parcelFields = {
-  field_id: z
-    .string()
-    .uuid()
+  field_id: looseId()
     .nullable()
     .describe(
       "UUID på marken (fields.id) parcellen hører til. Marken skal have use_type skov og må ikke være koblet til en anden parcel. Parcellen overtager markens omrids og areal. null fjerner koblingen.",

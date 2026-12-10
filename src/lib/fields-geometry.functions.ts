@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -9,7 +10,7 @@ const GeometrySchema = z.object({
 });
 
 const SaveSchema = z.object({
-  fieldId: z.string().uuid(),
+  fieldId: looseId(),
   geometry: GeometrySchema.nullable(),
 });
 
@@ -29,7 +30,7 @@ const CreateSchema = z.object({
   name: z.string().trim().min(1).max(200),
   use_type: z.enum(["omdrift", "skov", "gaard"]).nullable(),
   geometry: GeometrySchema.nullable(),
-  parcelId: z.string().uuid().nullable().optional(),
+  parcelId: looseId().nullable().optional(),
 });
 
 export const createField = createServerFn({ method: "POST" })

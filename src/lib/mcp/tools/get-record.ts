@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 import { supabaseForUser, json } from "../supabase";
 import { farmTableSchema } from "./read-data";
 import { contractBuildingIds } from "@/lib/contracts";
@@ -12,7 +13,7 @@ export default defineTool({
     "Hent én række på id inklusive relaterede rækker, fx en bygning med enheder, lejeaftaler og vedligehold, en mark med matrikler og forpagtning eller en kontakt med fakturaer og halmbevægelser.",
   inputSchema: {
     table: farmTableSchema.describe("Tabellen posten findes i."),
-    id: z.string().uuid().describe("Postens UUID."),
+    id: looseId().describe("Postens UUID."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ table, id }, ctx) => {

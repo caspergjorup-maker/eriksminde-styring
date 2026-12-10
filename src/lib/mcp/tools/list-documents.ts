@@ -1,5 +1,6 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 import { supabaseForUser, json } from "../supabase";
 import { DOC_CATEGORIES, DOC_ENTITY_TYPES, DOC_SELECT } from "./document-shared";
 
@@ -12,7 +13,7 @@ export default defineTool({
     search: z.string().max(100).optional().describe("Tekst i navn eller noter."),
     category: z.enum(DOC_CATEGORIES).optional(),
     entity_type: z.enum(DOC_ENTITY_TYPES).optional(),
-    entity_id: z.string().uuid().optional().describe("Kun dokumenter koblet til denne post."),
+    entity_id: looseId().optional().describe("Kun dokumenter koblet til denne post."),
     limit: z.number().int().min(1).max(200).optional(),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

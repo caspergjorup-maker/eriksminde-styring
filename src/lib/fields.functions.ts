@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -20,7 +21,7 @@ export const SOIL_TYPES = [
 export const USE_TYPES = ["omdrift", "skov", "gaard"] as const;
 
 const UpdateSchema = z.object({
-  id: z.string().uuid(),
+  id: looseId(),
   name: z.string().trim().min(1).max(200),
   use_type: z.enum(USE_TYPES).nullable(),
   lease_area_ha: z.number().min(0).max(100000).nullable(),
@@ -60,7 +61,7 @@ export const updateField = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const DeleteSchema = z.object({ id: z.string().uuid() });
+const DeleteSchema = z.object({ id: looseId() });
 
 export const deleteField = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -72,8 +73,8 @@ export const deleteField = createServerFn({ method: "POST" })
   });
 
 const SetParcelsSchema = z.object({
-  field_id: z.string().uuid(),
-  parcel_ids: z.array(z.string().uuid()).max(500),
+  field_id: looseId(),
+  parcel_ids: z.array(looseId()).max(500),
 });
 
 // Replaces this field's set of linked parcels in the field_parcels join table.
@@ -106,8 +107,8 @@ export const setFieldParcels = createServerFn({ method: "POST" })
   });
 
 const LinkParcelSchema = z.object({
-  field_id: z.string().uuid(),
-  parcel_id: z.string().uuid(),
+  field_id: looseId(),
+  parcel_id: looseId(),
 });
 
 export const linkParcelToField = createServerFn({ method: "POST" })
@@ -125,8 +126,8 @@ export const linkParcelToField = createServerFn({ method: "POST" })
   });
 
 const UnlinkParcelSchema = z.object({
-  field_id: z.string().uuid(),
-  parcel_id: z.string().uuid(),
+  field_id: looseId(),
+  parcel_id: looseId(),
 });
 
 export const unlinkParcelFromField = createServerFn({ method: "POST" })

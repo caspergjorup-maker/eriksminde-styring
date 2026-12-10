@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { looseId } from "@/lib/ids";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -98,7 +99,7 @@ const listFilters = z.object({
   category: z.enum(DOCUMENT_CATEGORIES).nullable().optional(),
   related_contact_id: z.string().uuid().nullable().optional(),
   entity_type: z.enum(ENTITY_TYPES).nullable().optional(),
-  entity_id: z.string().uuid().nullable().optional(),
+  entity_id: looseId().nullable().optional(),
 });
 
 export const listDocuments = createServerFn({ method: "GET" })
@@ -296,7 +297,7 @@ export const getSignedDownloadUrl = createServerFn({ method: "POST" })
 const linkInput = z.object({
   document_id: z.string().uuid(),
   entity_type: z.enum(ENTITY_TYPES),
-  entity_id: z.string().uuid(),
+  entity_id: looseId(),
 });
 
 export const addDocumentLink = createServerFn({ method: "POST" })

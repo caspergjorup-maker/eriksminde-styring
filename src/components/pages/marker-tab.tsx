@@ -416,7 +416,7 @@ export function MarkerPage() {
                     ) : f.is_drained ? "Ja" : "Nej"}
                   </td>
                   <td className="px-3 py-2 text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() =>
                           navigate({
@@ -424,11 +424,15 @@ export function MarkerPage() {
                             search: { tab: "kort", drawField: f.id },
                           })
                         }
-                        className="p-1.5 rounded hover:bg-muted"
-                        aria-label="Tegn på kort"
-                        title="Tegn på kort"
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap hover:bg-muted ${
+                          f.hasDrawing
+                            ? "border-primary/40 text-primary"
+                            : "border-dashed border-border text-muted-foreground"
+                        }`}
+                        title={f.hasDrawing ? "Åbn tegningen på kortet" : "Tegn marken på kortet"}
                       >
-                        <MapPin className="h-4 w-4" />
+                        {f.hasDrawing ? <Check className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />}
+                        {f.hasDrawing ? "Tegnet" : "Ikke tegnet"}
                       </button>
                       <button
                         onClick={() => setEditing(f)}

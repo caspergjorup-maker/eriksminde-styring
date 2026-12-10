@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { asShape } from "@/lib/map-fields";
 import { requestMatrikel } from "@/lib/matrikel-request";
 
 
@@ -71,6 +72,8 @@ export type FieldRow = {
   has_irrigation: boolean | null;
   eligible_area_ha: number | null;
   non_eligible_area_ha: number | null;
+  /** True when the field has its own drawing on the map. */
+  hasDrawing: boolean;
 };
 
 
@@ -190,6 +193,7 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       has_irrigation: fieldMeta.has_irrigation ?? null,
       eligible_area_ha: fieldMeta.eligible_area_ha ?? null,
       non_eligible_area_ha: fieldMeta.non_eligible_area_ha ?? null,
+      hasDrawing: asShape(fieldMeta.geometry) !== null,
     });
   });
 
@@ -215,6 +219,7 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       has_irrigation: af.has_irrigation,
       eligible_area_ha: af.eligible_area_ha,
       non_eligible_area_ha: af.non_eligible_area_ha,
+      hasDrawing: asShape(af.geometry) !== null,
     });
   }
 

@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { geometryAreaHa } from "@/lib/geo-area";
 import { requestMatrikel } from "@/lib/matrikel-request";
 
 
@@ -72,7 +71,6 @@ export type FieldRow = {
   has_irrigation: boolean | null;
   eligible_area_ha: number | null;
   non_eligible_area_ha: number | null;
-  mapAreaHa: number | null;
 };
 
 
@@ -192,11 +190,6 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       has_irrigation: fieldMeta.has_irrigation ?? null,
       eligible_area_ha: fieldMeta.eligible_area_ha ?? null,
       non_eligible_area_ha: fieldMeta.non_eligible_area_ha ?? null,
-      // A cadastral parcel can contain several fields. Never use its full
-      // geometry as a field's drawn area when the field has no own outline.
-      mapAreaHa: geometryAreaHa(fieldMeta.geometry),
-
-
     });
   });
 
@@ -222,8 +215,6 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       has_irrigation: af.has_irrigation,
       eligible_area_ha: af.eligible_area_ha,
       non_eligible_area_ha: af.non_eligible_area_ha,
-      mapAreaHa: geometryAreaHa(af.geometry),
-
     });
   }
 

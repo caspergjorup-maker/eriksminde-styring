@@ -37,8 +37,8 @@
 
 # Korttegnet areal på marker
 
-- [x] Find kilden til de forkerte hektartal og fjern hele matriklens areal som erstatning for en mark uden tegning
-- [x] Kontrollér viste arealer og total i appen
+- [x] Fjern korttegnet areal fra marklisten, filtrering/eksport og redigeringsvinduet
+- [x] Bevar arealberegningen til skovparceller og kontrollér marklisten i appen
 
 # Aktuelle lejeindtægter følger aftalestatus
 - [x] Oprettede, ledige og afsluttede aftaler tælles ikke som aktuel bygnings- eller jagtleje

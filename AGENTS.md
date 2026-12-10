@@ -10,6 +10,9 @@
 ## Cadastral data
 - Load official parcel boundaries from Datafordeler Matriklen2 WFS as CRS84 GML, parsed with fast-xml-parser; DAWA jordstykker is retired and user-drawn geometry must never replace parcel boundaries.
 - Both parcel tables and the map use the shared bearer-authenticated request helper; the server verifies the caller and reads app metadata with the user's RLS-scoped client rather than admin access.
+- The field map (`matrikel-map.tsx`, model in `src/lib/map-fields.ts`) draws a field only from its own saved `fields.geometry`; undrawn fields are listed for drawing and a parcel outline is only an editable starting point, so a parcel shared by several fields never fakes their shapes.
+- Aerial tiles come from Datafordeler GeoDanmark Ortofoto through the bearer-authenticated `/api/ortofoto` proxy (`createOrtofotoLayer`) so the Datafordeler key stays server-side; Esri imagery and OSM are the keyless alternatives.
+- Field drawing uses leaflet-geoman (snapping, corner editing) with the map's own undo history, and saving refreshes the `matrikel-data` queries instead of reloading the page.
 ## Dinero
 - All Dinero calls go through `src/lib/dinero.server.ts` (personal-integration token, org resolved from `/organizations`, never from a stored org id) so auth and error surfacing stay in one place.
 - Bogførte P&L figures come from Dinero `/entries` per accounting year: accounts below 50000 are P&L (negative = income); deposit accounts give bank balances.

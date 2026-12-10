@@ -36,6 +36,7 @@ import { Route as AuthenticatedSkovRouteImport } from './routes/_authenticated/s
 import { Route as AuthenticatedVedligeholdRouteImport } from './routes/_authenticated/vedligehold'
 import { Route as AuthenticatedVidensbankRouteImport } from './routes/_authenticated/vidensbank'
 import { Route as ApiMatrikelRouteImport } from './routes/api/matrikel'
+import { Route as ApiOrtofotoRouteImport } from './routes/api/ortofoto'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 
 const IndexRoute = IndexRouteImport.update({
@@ -177,6 +178,11 @@ const ApiMatrikelRoute = ApiMatrikelRouteImport.update({
   path: '/api/matrikel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOrtofotoRoute = ApiOrtofotoRouteImport.update({
+  id: '/api/ortofoto',
+  path: '/api/ortofoto',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
+  '/api/ortofoto': typeof ApiOrtofotoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRoutesByTo {
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
+  '/api/ortofoto': typeof ApiOrtofotoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRoutesById {
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/_authenticated/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/_authenticated/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
+  '/api/ortofoto': typeof ApiOrtofotoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRouteTypes {
@@ -301,6 +310,7 @@ export interface FileRouteTypes {
     | '/vedligehold'
     | '/vidensbank'
     | '/api/matrikel'
+    | '/api/ortofoto'
     | '/.lovable/oauth/consent'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/vedligehold'
     | '/vidensbank'
     | '/api/matrikel'
+    | '/api/ortofoto'
     | '/.lovable/oauth/consent'
   id:
     | '__root__'
@@ -360,6 +371,7 @@ export interface FileRouteTypes {
     | '/_authenticated/vedligehold'
     | '/_authenticated/vidensbank'
     | '/api/matrikel'
+    | '/api/ortofoto'
     | '/.lovable/oauth/consent'
   fileRoutesById: FileRoutesById
 }
@@ -370,6 +382,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiMatrikelRoute: typeof ApiMatrikelRoute
+  ApiOrtofotoRoute: typeof ApiOrtofotoRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
 }
 
@@ -564,6 +577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMatrikelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ortofoto': {
+      id: '/api/ortofoto'
+      path: '/api/ortofoto'
+      fullPath: '/api/ortofoto'
+      preLoaderRoute: typeof ApiOrtofotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -633,6 +653,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiMatrikelRoute: ApiMatrikelRoute,
+  ApiOrtofotoRoute: ApiOrtofotoRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
 }
 export const routeTree = rootRouteImport

@@ -44,3 +44,11 @@
 - [x] Oprettede, ledige og afsluttede aftaler tælles ikke som aktuel bygnings- eller jagtleje
 - [x] Samme statusregel på bygningskort, lejemål, jordforpagtning, matrikelkort, Overblik og Claude; historiske jagtrapporter bevarer alle aftaler
 - [x] 40 tests bestået; bygningsleje 10.483 kr./2 lejemål, jagtleje 0 kr./0 aktive og aktiv aftaletotal 425.800 kr. kontrolleret i appen
+
+# Nyt markkort
+
+- [x] Danske luftfotos som standard, med satellit og almindeligt kort som alternativer
+- [x] Kun tegnede marker vises som marker; matrikelskel er stiplede hjælpelinjer, og marker uden tegning står på en liste
+- [x] Nyt tegneværktøj med fastklik på skel, fortryd, ret hjørner, løbende areal og "Start fra matrikelskel"; gemmer uden genindlæsning
+- [x] Tests og kontrol af tegning, gem, fjern tegning, matrikelvisning og mobil
+- [ ] Import af markgrænser fra Landbrugsstyrelsen (afventer en fil fra Casper)

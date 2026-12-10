@@ -1,971 +1,1029 @@
-import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "leaflet-draw";
-import "leaflet-draw/dist/leaflet.draw.css";
+import "@geoman-io/leaflet-geoman-free";
+import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import union from "@turf/union";
-import bbox from "@turf/bbox";
-import bboxClip from "@turf/bbox-clip";
-import { featureCollection } from "@turf/helpers";
-import type { Feature, Polygon, MultiPolygon } from "geojson";
+import type { Feature } from "geojson";
+import { Check, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from "lucide-react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { createOrtofotoLayer } from "@/components/map/ortofoto-layer";
+import { createField, saveFieldGeometry } from "@/lib/fields-geometry.functions";
 import { formatDKK, formatDate } from "@/lib/format";
-import { saveFieldGeometry, createField } from "@/lib/fields-geometry.functions";
+import { geometryAreaHa } from "@/lib/geo-area";
+import {
+  asShape,
+  buildMapModel,
+  matrikelOutline,
+  simplifyShape,
+  type MapField,
+  type MapMatrikel,
+  type MapModel,
+  type MatrikelResponse,
+  type Shape,
+  type UseType,
+} from "@/lib/map-fields";
 import { requestMatrikel } from "@/lib/matrikel-request";
 
-
-type UseType = "omdrift" | "skov" | "gaard";
-
+// Bright colours so outlines stay readable on top of aerial photos.
 const USE_TYPE_COLORS: Record<UseType, string> = {
-  omdrift: "#1D9E75",
-  skov: "#085041",
-  gaard: "#378ADD",
+  omdrift: "#FFD166",
+  skov: "#4ADE80",
+  gaard: "#60A5FA",
 };
-
+const UNSET_COLOR = "#E5E7EB";
 const USE_TYPE_LABELS: Record<UseType, string> = {
   omdrift: "Omdriftsjord",
   skov: "Skov / natur",
   gaard: "Gårdsareal",
 };
-
-type Leaseholder = { name?: string | null; phone?: string | null; email?: string | null };
-type Lease = {
-  annual_fee?: number | null;
-  price_per_ha?: number | null;
-  area_ha?: number | null;
-  contract_start?: string | null;
-  contract_end?: string | null;
-  leaseholder?: Leaseholder | null;
+const NO_TYPE = "ingen";
+const EDIT_STYLE: L.PathOptions = {
+  color: "#ffffff",
+  weight: 3,
+  fillColor: "#FFD166",
+  fillOpacity: 0.3,
 };
-type Field = {
-  id: string;
+const SNAP = { snappable: true, snapDistance: 18, allowSelfIntersection: false };
+
+type BaseMap = "luftfoto" | "satellit" | "kort";
+const BASE_LABELS: Record<BaseMap, string> = {
+  luftfoto: "Luftfoto",
+  satellit: "Satellit",
+  kort: "Kort",
+};
+
+type Session = {
+  fieldId: string | null;
   name: string;
-  use_type: UseType | null;
-  notes: string | null;
-  lease_area_ha: number | null;
-  lease_price_per_ha: number | null;
-  soil_type: string | null;
-  is_drained: boolean | null;
-  has_irrigation: boolean | null;
-  eligible_area_ha: number | null;
-  non_eligible_area_ha: number | null;
+  useType: UseType | null;
+  parcelId: string | null;
+  hadDrawing: boolean;
+  stage: "draw" | "edit";
+  points: number;
+  areaHa: number | null;
+  canUndo: boolean;
 };
-type Parcel = {
-  id: string;
-  matrikel_id: string;
-  ejerlav: string;
-  use_type: UseType | null;
-  net_area_ha: number | null;
-  field_area_ha: number | null;
-  notes: string | null;
-  field_id?: string | null;
-  field?: Field | null;
-  land_leases?: Lease | null;
-};
-type FeatureProps = {
-  matrikelnr?: string;
-  ejerlavsnavn?: string;
-  registreretAreal?: number;
-  parcel: Parcel | null;
+type SessionTarget = Pick<Session, "fieldId" | "name" | "useType" | "parcelId">;
+
+const ha = (value: number | null | undefined) =>
+  value == null
+    ? "—"
+    : `${value.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ha`;
+const colorOf = (useType: UseType | null) => (useType ? USE_TYPE_COLORS[useType] : UNSET_COLOR);
+const toFeature = (geometry: Shape): Feature<Shape> => ({
+  type: "Feature",
+  geometry,
+  properties: {},
+});
+const boundsOf = (geometry: Shape) => L.geoJSON(toFeature(geometry)).getBounds();
+
+type DrawInternals = {
+  Polygon?: { _layer?: L.Polyline; _removeLastVertex?: () => void; _finishShape?: () => void };
 };
 
-export type FieldSummary = {
-  id: string;
-  name: string;
-  use_type: UseType | null;
-  notes: string | null;
-  matrikler: string[];
-  parcels: { id: string; matrikelnr: string }[];
-  totalHa: number;
-  leaseholder: string | null;
-  contractEnd: string | null;
-  annualFee: number | null;
-  lease_area_ha: number | null;
-  lease_price_per_ha: number | null;
-  soil_type: string | null;
-  is_drained: boolean | null;
-  has_irrigation: boolean | null;
-  eligible_area_ha: number | null;
-  non_eligible_area_ha: number | null;
-};
-
-
-export type MatrikelMapHandle = {
-  highlightField: (fieldId: string) => void;
-  startDrawField: (fieldId: string) => void;
-};
-
-type Props = {
-  onFieldsReady?: (fields: FieldSummary[]) => void;
-};
-
-type ParcelFeature = Feature<Polygon | MultiPolygon, FeatureProps>;
-type FieldFeature = Feature<Polygon | MultiPolygon, { field: FieldSummary }>;
-
-export const MatrikelMap = forwardRef<MatrikelMapHandle, Props>(function MatrikelMap(
-  { onFieldsReady },
-  ref,
-) {
-  const mapRef = useRef<HTMLDivElement | null>(null);
-  const leafletMap = useRef<L.Map | null>(null);
-  const parcelLayer = useRef<L.GeoJSON | null>(null);
-  const fieldLayer = useRef<L.GeoJSON | null>(null);
-  const fieldLayersById = useRef<Map<string, L.Path>>(new Map());
-  const parcelLayers = useRef<L.Path[]>([]);
-  const rawGeojson = useRef<{ type: "FeatureCollection"; features: ParcelFeature[] } | null>(null);
-  const drawFeatureGroup = useRef<L.FeatureGroup | null>(null);
-  const activeDrawHandler = useRef<{ disable: () => void } | null>(null);
-  const backdropLayer = useRef<L.GeoJSON | null>(null);
-
-  const [viewMode, setViewMode] = useState<"fields" | "parcels">("fields");
-  const [selectedParcel, setSelectedParcel] = useState<FeatureProps | null>(null);
-  const [selectedField, setSelectedField] = useState<FieldSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [editingField, setEditingField] = useState<{ id: string | null; name: string; parcelId?: string | null }  | null>(null);
-  const [drawnGeometry, setDrawnGeometry] = useState<Polygon | MultiPolygon | null>(null);
-  const [saving, setSaving] = useState(false);
+export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined }) {
+  const qc = useQueryClient();
   const saveGeometryFn = useServerFn(saveFieldGeometry);
   const createFieldFn = useServerFn(createField);
 
+  const {
+    data: model,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["matrikel-data", "map"],
+    queryFn: async (): Promise<MapModel> =>
+      buildMapModel((await requestMatrikel()) as MatrikelResponse),
+    staleTime: 60_000,
+  });
 
-  const resetParcelStyles = () => {
-    parcelLayers.current.forEach((lyr) => {
-      const feature = (lyr as unknown as { feature?: ParcelFeature }).feature;
-      const color = feature?.properties.parcel?.use_type
-        ? USE_TYPE_COLORS[feature.properties.parcel.use_type]
-        : "#888";
-      lyr.setStyle({ color, fillColor: color, fillOpacity: 0.35, weight: 2, opacity: 0.9 });
-    });
+  const mapEl = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const baseLayers = useRef<Record<BaseMap, L.TileLayer> | null>(null);
+  const overlay = useRef<L.LayerGroup | null>(null);
+  const editLayer = useRef<L.Polygon | null>(null);
+  const history = useRef<Shape[]>([]);
+  const stage = useRef<"draw" | "edit" | null>(null);
+  const pendingStart = useRef<Shape | "draw" | null>(null);
+  const fitted = useRef(false);
+  const triggeredDraw = useRef<string | null>(null);
+  const handlers = useRef({ onCreate: (_layer: L.Layer) => {}, onDrawProgress: () => {} });
+
+  const [base, setBase] = useState<BaseMap>("luftfoto");
+  const [viewMode, setViewMode] = useState<"fields" | "parcels">("fields");
+  const [showMatrikler, setShowMatrikler] = useState(true);
+  const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
+  const [selectedMatrikelKey, setSelectedMatrikelKey] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [newField, setNewField] = useState<{
+    name: string;
+    useType: string;
+    parcelId: string | null;
+  } | null>(null);
+
+  const fields = model?.fields ?? [];
+  const drawnFields = useMemo(() => fields.filter((f) => f.geometry), [fields]);
+  const missingFields = useMemo(() => fields.filter((f) => !f.geometry), [fields]);
+  const selectedField = fields.find((f) => f.id === selectedFieldId) ?? null;
+  const selectedMatrikel = model?.matrikler.find((m) => m.key === selectedMatrikelKey) ?? null;
+  const sessionKey = session ? (session.fieldId ?? "new") : null;
+  const sessionOutline =
+    session?.fieldId && model ? matrikelOutline(session.fieldId, model.matrikler) : null;
+
+  // ---- Drawing -----------------------------------------------------------
+
+  const removeEditLayer = () => {
+    const layer = editLayer.current;
+    if (!layer) return;
+    layer.pm.disable();
+    mapRef.current?.removeLayer(layer);
+    editLayer.current = null;
   };
 
-  const resetFieldStyles = () => {
-    fieldLayersById.current.forEach((lyr) => {
-      const feature = (lyr as unknown as { feature?: FieldFeature }).feature;
-      const ut = feature?.properties.field.use_type;
-      const color = ut ? USE_TYPE_COLORS[ut] : "#aaa";
-      lyr.setStyle({ color, fillColor: color, fillOpacity: 0.35, weight: 2, opacity: 0.9 });
-    });
+  const refreshDrawProgress = () => {
+    const map = mapRef.current;
+    if (!map || stage.current !== "draw") return;
+    const working = (map.pm.Draw as unknown as DrawInternals).Polygon?._layer;
+    const points = (working?.getLatLngs() as L.LatLng[] | undefined) ?? [];
+    const first = points[0];
+    const areaHa =
+      points.length >= 3 && first
+        ? geometryAreaHa({
+            type: "Polygon",
+            coordinates: [[...points, first].map((p) => [p.lng, p.lat])],
+          })
+        : null;
+    setSession((s) => s && { ...s, points: points.length, areaHa, canUndo: points.length > 0 });
   };
 
-  const highlightField = (fieldId: string) => {
-    if (viewMode === "parcels") setViewMode("fields");
-    resetFieldStyles();
-    const lyr = fieldLayersById.current.get(fieldId);
-    if (lyr) {
-      lyr.setStyle({ fillOpacity: 0.62, weight: 3 });
-      const feature = (lyr as unknown as { feature?: FieldFeature }).feature;
-      if (feature) setSelectedField(feature.properties.field);
-      try {
-        const bounds = (lyr as unknown as L.Polygon).getBounds();
-        if (bounds.isValid() && leafletMap.current)
-          leafletMap.current.fitBounds(bounds, { padding: [30, 30] });
-      } catch {
-        /* ignore */
+  const startDraw = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    stage.current = "draw";
+    map.pm.enableDraw("Polygon", {
+      ...SNAP,
+      continueDrawing: false,
+      tooltips: false,
+      templineStyle: { color: "#ffffff", weight: 3 },
+      hintlineStyle: { color: "#ffffff", weight: 2, dashArray: "6 6" },
+      pathOptions: EDIT_STYLE,
+    });
+    setSession((s) => s && { ...s, stage: "draw", points: 0, areaHa: null, canUndo: false });
+  };
+
+  const loadShape = (shape: Shape, remember: boolean) => {
+    const map = mapRef.current;
+    if (!map) return;
+    removeEditLayer();
+    const layer = L.geoJSON(toFeature(shape), { style: () => EDIT_STYLE }).getLayers()[0] as
+      | L.Polygon
+      | undefined;
+    if (!layer) return;
+    layer.addTo(map);
+    layer.pm.enable(SNAP);
+    const read = () => asShape(layer.toGeoJSON().geometry);
+    layer.on("pm:edit", () => {
+      const current = read();
+      if (!current) return;
+      history.current.push(current);
+      setSession((s) => s && { ...s, areaHa: geometryAreaHa(current), canUndo: true });
+    });
+    layer.on("pm:markerdrag", () => {
+      const current = read();
+      if (current) setSession((s) => s && { ...s, areaHa: geometryAreaHa(current) });
+    });
+    editLayer.current = layer;
+    stage.current = "edit";
+    if (remember) history.current.push(shape);
+    setSession(
+      (s) =>
+        s && {
+          ...s,
+          stage: "edit",
+          points: 0,
+          areaHa: geometryAreaHa(shape),
+          canUndo: history.current.length > 1,
+        },
+    );
+  };
+
+  const endSession = () => {
+    mapRef.current?.pm.disableDraw();
+    removeEditLayer();
+    history.current = [];
+    stage.current = null;
+    pendingStart.current = null;
+    setSession(null);
+  };
+
+  const beginSession = (target: SessionTarget, initial: Shape | null) => {
+    const map = mapRef.current;
+    if (!map) return;
+    endSession();
+    setSelectedFieldId(null);
+    setSelectedMatrikelKey(null);
+    setNewField(null);
+    pendingStart.current = initial ?? "draw";
+    setSession({
+      ...target,
+      hadDrawing: !!initial,
+      stage: initial ? "edit" : "draw",
+      points: 0,
+      areaHa: initial ? geometryAreaHa(initial) : null,
+      canUndo: false,
+    });
+    const around =
+      initial ??
+      (target.fieldId && model ? matrikelOutline(target.fieldId, model.matrikler) : null) ??
+      model?.matrikler.find((m) => m.parcelId && m.parcelId === target.parcelId)?.geometry ??
+      null;
+    if (around) map.fitBounds(boundsOf(around), { padding: [60, 60], maxZoom: 18 });
+  };
+
+  const drawField = (field: MapField) =>
+    beginSession(
+      { fieldId: field.id, name: field.name, useType: field.use_type, parcelId: null },
+      field.geometry,
+    );
+
+  const undo = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (stage.current === "draw") {
+      const draw = (map.pm.Draw as unknown as DrawInternals).Polygon;
+      const placed = (draw?._layer?.getLatLngs() as L.LatLng[] | undefined)?.length ?? 0;
+      if (placed <= 1) {
+        // Removing the only point would switch the tool off; start a clean figure instead.
+        map.pm.disableDraw();
+        startDraw();
+        return;
       }
+      draw?._removeLastVertex?.();
+      refreshDrawProgress();
+      return;
     }
-    setSelectedParcel(null);
+    if (history.current.length < 2) return;
+    history.current.pop();
+    const previous = history.current[history.current.length - 1];
+    if (previous) loadShape(previous, false);
   };
 
-  useImperativeHandle(ref, () => ({ highlightField, startDrawField }));
-
-  // Swap layers when viewMode changes
-  useEffect(() => {
-    const map = leafletMap.current;
-    if (!map) return;
-    const all = [parcelLayer.current, fieldLayer.current];
-    for (const l of all) if (l && map.hasLayer(l)) map.removeLayer(l);
-    const target = viewMode === "fields" ? fieldLayer.current : parcelLayer.current;
-    if (target) target.addTo(map);
-    if (viewMode === "parcels") {
-      resetParcelStyles();
-      setSelectedField(null);
-    } else {
-      resetFieldStyles();
-      setSelectedParcel(null);
-    }
-  }, [viewMode]);
-
-  useEffect(() => {
-    if (!mapRef.current || leafletMap.current) return;
-    let ignored = false;
-
-    const map = L.map(mapRef.current, { zoomControl: true }).setView([56.7115, 8.92], 14);
-    leafletMap.current = map;
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap",
-      maxZoom: 19,
-    }).addTo(map);
-
-    requestMatrikel()
-      .then((geojson: { type: "FeatureCollection"; features: ParcelFeature[]; allFields?: Array<{ id: string; name: string; use_type: UseType | null; geometry: Polygon | MultiPolygon | null; lease_area_ha: number | null; lease_price_per_ha: number | null; soil_type: string | null; is_drained: boolean | null; has_irrigation: boolean | null; eligible_area_ha: number | null; non_eligible_area_ha: number | null; notes: string | null }> }) => {
-        if (ignored) return;
-        rawGeojson.current = geojson;
-        setLoading(false);
-
-        // Detect split matrikler (same matrikelnr appearing in multiple fields)
-        // and slice their geometry proportionally along the N/S axis.
-        const byMatrikel = new Map<string, ParcelFeature[]>();
-        for (const f of geojson.features) {
-          const mnr = f.properties.matrikelnr ?? "?";
-          const arr = byMatrikel.get(mnr) ?? [];
-          arr.push(f);
-          byMatrikel.set(mnr, arr);
-        }
-
-        const slicedFeatures: ParcelFeature[] = [];
-        byMatrikel.forEach((feats) => {
-          if (feats.length <= 1) {
-            slicedFeatures.push(...feats);
-            return;
-          }
-          // If any parcel in this matrikel has its own drawn geometry, skip the
-          // bbox-slice fallback — trust the geometry the API emitted per parcel.
-          const hasCustom = feats.some(
-            (f) => (f.properties.parcel as { custom_geometry?: unknown } | null)?.custom_geometry,
-          );
-          if (hasCustom) {
-            slicedFeatures.push(...feats);
-            return;
-          }
-          // bbox of the full matrikel
-          const [minX, minY, maxX, maxY] = bbox(feats[0] as Feature<Polygon | MultiPolygon>);
-          const totalArea = feats.reduce(
-            (s, f) => s + (f.properties.parcel?.field_area_ha ?? 0),
-            0,
-          );
-          // Sort: Syd (south) first → lowest latitude band
-          const ordered = [...feats].sort((a, b) => {
-            const an = a.properties.parcel?.field?.name?.toLowerCase() ?? "";
-            const bn = b.properties.parcel?.field?.name?.toLowerCase() ?? "";
-            const aSyd = an.includes("syd") ? 0 : an.includes("nord") ? 2 : 1;
-            const bSyd = bn.includes("syd") ? 0 : bn.includes("nord") ? 2 : 1;
-            return aSyd - bSyd;
-          });
-          let cursorY = minY;
-          for (const f of ordered) {
-            const share = totalArea > 0 ? (f.properties.parcel?.field_area_ha ?? 0) / totalArea : 1 / ordered.length;
-            const sliceTop = cursorY + (maxY - minY) * share;
-            const clipped = bboxClip(
-              f as Feature<Polygon | MultiPolygon>,
-              [minX, cursorY, maxX, sliceTop],
-            ) as Feature<Polygon | MultiPolygon>;
-            cursorY = sliceTop;
-            slicedFeatures.push({
-              ...f,
-              geometry: clipped.geometry,
-            });
-          }
-        });
-
-
-        // Group sliced features by field_id and union per group
-        const byField = new Map<string, ParcelFeature[]>();
-        const ungrouped: ParcelFeature[] = [];
-        for (const f of slicedFeatures) {
-          const fid = f.properties.parcel?.field_id;
-          if (fid) {
-            const arr = byField.get(fid) ?? [];
-            arr.push(f);
-            byField.set(fid, arr);
-          } else {
-            ungrouped.push(f);
-          }
-        }
-
-        const fieldFeatures: FieldFeature[] = [];
-        const summaries: FieldSummary[] = [];
-
-        byField.forEach((features, fieldId) => {
-          const fieldMeta = features[0].properties.parcel?.field;
-          if (!fieldMeta) return;
-          const totalHa = features.reduce(
-            (s, f) =>
-              s +
-              (f.properties.parcel?.field_area_ha ??
-                f.properties.parcel?.net_area_ha ??
-                (f.properties.registreretAreal ? f.properties.registreretAreal / 10000 : 0)),
-            0,
-          );
-          const lease =
-            features.find((m) => m.properties.parcel?.land_leases)?.properties.parcel
-              ?.land_leases ?? null;
-          const summary: FieldSummary = {
-            id: fieldId,
-            name: fieldMeta.name,
-            use_type: fieldMeta.use_type,
-            notes: fieldMeta.notes,
-            matrikler: features.map((m) => m.properties.matrikelnr ?? "?"),
-            parcels: features
-              .map((m) => ({
-                id: m.properties.parcel?.id ?? "",
-                matrikelnr: m.properties.matrikelnr ?? "?",
-              }))
-              .filter((p) => p.id),
-
-            totalHa: Number(totalHa.toFixed(2)),
-            leaseholder: lease?.leaseholder?.name ?? null,
-            contractEnd: lease?.contract_end ?? null,
-            annualFee: lease?.annual_fee ?? null,
-            lease_area_ha: fieldMeta.lease_area_ha ?? null,
-            lease_price_per_ha: fieldMeta.lease_price_per_ha ?? null,
-            soil_type: fieldMeta.soil_type ?? null,
-            is_drained: fieldMeta.is_drained ?? null,
-            has_irrigation: fieldMeta.has_irrigation ?? null,
-            eligible_area_ha: fieldMeta.eligible_area_ha ?? null,
-            non_eligible_area_ha: fieldMeta.non_eligible_area_ha ?? null,
-          };
-          summaries.push(summary);
-
-          let merged: Feature<Polygon | MultiPolygon> | null;
-          // Prefer the field's own saved geometry over a union of parcel shapes
-          const savedGeom = (features[0].properties.parcel?.field as { geometry?: Polygon | MultiPolygon } | undefined)?.geometry;
-          if (savedGeom && (savedGeom.type === "Polygon" || savedGeom.type === "MultiPolygon")) {
-            merged = { type: "Feature", geometry: savedGeom, properties: {} };
-          } else if (features.length === 1) {
-            merged = {
-              type: "Feature",
-              geometry: features[0].geometry,
-              properties: {},
-            };
-          } else {
-            try {
-              const fc = featureCollection(
-                features.map((f) => ({
-                  type: "Feature" as const,
-                  geometry: f.geometry,
-                  properties: {},
-                })),
-              );
-              merged = union(fc) as Feature<Polygon | MultiPolygon> | null;
-            } catch (err) {
-              console.error("turf union failed for field", fieldId, err);
-              merged = null;
-            }
-          }
-
-          if (!merged) {
-            // Fallback: build a MultiPolygon manually so disjoint or
-            // union-incompatible geometries still render.
-            const polys: number[][][][] = [];
-            for (const f of features) {
-              const g = f.geometry as Polygon | MultiPolygon;
-              if (g.type === "Polygon") polys.push(g.coordinates);
-              else if (g.type === "MultiPolygon") polys.push(...g.coordinates);
-            }
-            if (polys.length === 0) return;
-            merged = {
-              type: "Feature",
-              geometry: { type: "MultiPolygon", coordinates: polys },
-              properties: {},
-            };
-          }
-          fieldFeatures.push({
-            type: "Feature",
-            geometry: merged.geometry,
-            properties: { field: summary },
-          });
-        });
-
-        // Add orphan fields (no parcel link) that have their own geometry
-        const linkedIds = new Set(summaries.map((s) => s.id));
-        for (const af of geojson.allFields ?? []) {
-          if (linkedIds.has(af.id)) continue;
-          if (!af.geometry || (af.geometry.type !== "Polygon" && af.geometry.type !== "MultiPolygon")) continue;
-          const summary: FieldSummary = {
-            id: af.id,
-            name: af.name,
-            use_type: af.use_type,
-            notes: af.notes,
-            matrikler: [],
-            parcels: [],
-            totalHa: 0,
-            leaseholder: null,
-            contractEnd: null,
-            annualFee: null,
-            lease_area_ha: af.lease_area_ha,
-            lease_price_per_ha: af.lease_price_per_ha,
-            soil_type: af.soil_type,
-            is_drained: af.is_drained,
-            has_irrigation: af.has_irrigation,
-            eligible_area_ha: af.eligible_area_ha,
-            non_eligible_area_ha: af.non_eligible_area_ha,
-          };
-          summaries.push(summary);
-          fieldFeatures.push({
-            type: "Feature",
-            geometry: af.geometry,
-            properties: { field: summary },
-          });
-        }
-
-        summaries.sort((a, b) => a.name.localeCompare(b.name, "da"));
-
-        // Parcel layer (matrikler view): one feature per matrikel, using the
-        // original geometry from the integration (DAWA). Split matrikler still
-        // exist as multiple parcel rows in the DB, but on the map we show the
-        // single real matrikel boundary.
-        const parcelByMatrikel = new Map<string, ParcelFeature>();
-        for (const f of geojson.features) {
-          const key = `${f.properties.matrikelnr ?? "?"}__${f.properties.parcel?.ejerlav ?? ""}`;
-          if (parcelByMatrikel.has(key)) continue;
-          const orig = (f.properties as FeatureProps & { originalGeometry?: Polygon | MultiPolygon }).originalGeometry;
-          parcelByMatrikel.set(key, orig ? { ...f, geometry: orig } : f);
-        }
-        const parcelGeojson = {
-          type: "FeatureCollection" as const,
-          features: Array.from(parcelByMatrikel.values()),
-        };
-        parcelLayer.current = L.geoJSON(parcelGeojson as unknown as GeoJSON.GeoJsonObject, {
-          style: (feature) => {
-            const p = (feature?.properties as FeatureProps | undefined)?.parcel ?? null;
-            const color = p?.use_type ? USE_TYPE_COLORS[p.use_type] : "#888";
-            return { color, fillColor: color, fillOpacity: 0.35, weight: 2, opacity: 0.9 };
-          },
-          onEachFeature: (feature, lyr) => {
-            const p = feature.properties as FeatureProps;
-            parcelLayers.current.push(lyr as L.Path);
-            const ha = p.parcel?.net_area_ha != null ? `${p.parcel.net_area_ha} ha` : "—";
-            lyr.bindTooltip(`Matr. ${p.matrikelnr ?? "?"} · ${ha}`, { sticky: true });
-            lyr.on("click", () => {
-              resetParcelStyles();
-              (lyr as L.Path).setStyle({ fillOpacity: 0.6, weight: 3 });
-              setSelectedParcel(p);
-              setSelectedField(null);
-            });
-          },
-        });
-
-        // Field layer (merged polygons). Skov-fields render on a separate layer
-        // so the "Marker" view excludes them and the "Skov" view shows only them.
-        const buildFieldLayer = (features: FieldFeature[]) =>
-          L.geoJSON(
-            { type: "FeatureCollection", features } as GeoJSON.GeoJsonObject,
-            {
-              style: (feature) => {
-                const f = (feature?.properties as { field?: FieldSummary } | undefined)?.field;
-                const color = f?.use_type ? USE_TYPE_COLORS[f.use_type] : "#aaa";
-                return { color, fillColor: color, fillOpacity: 0.35, weight: 2, opacity: 0.9 };
-              },
-              onEachFeature: (feature, lyr) => {
-                const summary = (feature.properties as { field: FieldSummary }).field;
-                fieldLayersById.current.set(summary.id, lyr as L.Path);
-                lyr.bindTooltip(`${summary.name} · ${summary.totalHa} ha`, { sticky: true });
-                lyr.on("click", () => {
-                  resetFieldStyles();
-                  (lyr as L.Path).setStyle({ fillOpacity: 0.62, weight: 3 });
-                  setSelectedField(summary);
-                  setSelectedParcel(null);
-                });
-              },
-            },
-          );
-
-        fieldLayer.current = buildFieldLayer(fieldFeatures);
-
-        // Start in fields view
-        fieldLayer.current.addTo(map);
-
-        try {
-          const bounds = (fieldLayer.current as L.GeoJSON).getBounds();
-          if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
-        } catch {
-          /* ignore */
-        }
-
-        onFieldsReady?.(summaries);
-
-        if (ungrouped.length > 0) {
-          console.warn(`${ungrouped.length} parcel(s) without field_id`);
-        }
-      })
-      .catch((err) => {
-        if (ignored) return;
-        console.error(err);
-        setLoading(false);
-        setError(err instanceof Error ? err.message : "Kunne ikke hente matrikeldata fra Datafordeler.");
-      });
-
-    return () => {
-      ignored = true;
-      map.remove();
-      leafletMap.current = null;
-      parcelLayer.current = null;
-      fieldLayer.current = null;
-      
-      fieldLayersById.current = new Map();
-      parcelLayers.current = [];
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const startDrawField = (fieldId: string, fallbackName?: string) => {
-    const map = leafletMap.current;
-    if (!map) return;
-    // Find field name from existing fields
-    let name = fallbackName ?? "Mark";
-    fieldLayersById.current.forEach((lyr, id) => {
-      if (id === fieldId) {
-        const f = (lyr as unknown as { feature?: FieldFeature }).feature;
-        if (f?.properties.field?.name) name = f.properties.field.name;
-      }
-    });
-    setEditingField({ id: fieldId, name });
-    setDrawnGeometry(null);
-    setSelectedParcel(null);
-    setSelectedField(null);
-    if (fieldLayer.current && map.hasLayer(fieldLayer.current)) map.removeLayer(fieldLayer.current);
-    if (parcelLayer.current && map.hasLayer(parcelLayer.current)) map.removeLayer(parcelLayer.current);
-
-    // Show matrikel boundaries as a non-interactive backdrop so the user has a reference while drawing
-    if (rawGeojson.current) {
-      backdropLayer.current = L.geoJSON(rawGeojson.current as unknown as GeoJSON.GeoJsonObject, {
-        interactive: false,
-        style: () => ({
-          color: "#1f2937",
-          weight: 1.5,
-          opacity: 0.85,
-          dashArray: "4 3",
-          fill: false,
-        }),
-        onEachFeature: (feature, lyr) => {
-          const p = feature.properties as FeatureProps;
-          (lyr as L.Path).bindTooltip(`Matr. ${p.matrikelnr ?? "?"}`, { sticky: true });
-        },
-      }).addTo(map);
-    }
-
-    const fg = new L.FeatureGroup().addTo(map);
-    drawFeatureGroup.current = fg;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const drawHandler = new (L as any).Draw.Polygon(map, {
-      shapeOptions: { color: "#1D9E75", weight: 3, fillOpacity: 0.35 },
-      allowIntersection: false,
-      showArea: false,
-    });
-    drawHandler.enable();
-    activeDrawHandler.current = drawHandler;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    map.once((L as any).Draw.Event.CREATED, (evt: any) => {
-      const layer = evt.layer as L.Polygon;
-      fg.addLayer(layer);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (layer as any).editing?.enable();
-      const geo = layer.toGeoJSON() as Feature<Polygon>;
-      setDrawnGeometry(geo.geometry);
-      layer.on("edit", () => {
-        const g = layer.toGeoJSON() as Feature<Polygon>;
-        setDrawnGeometry(g.geometry);
-      });
-      activeDrawHandler.current = null;
-    });
+  const finishShape = () => {
+    const map = mapRef.current;
+    if (map) (map.pm.Draw as unknown as DrawInternals).Polygon?._finishShape?.();
   };
 
-  const cancelDrawing = () => {
-    const map = leafletMap.current;
-    if (activeDrawHandler.current) {
-      try { activeDrawHandler.current.disable(); } catch { /* ignore */ }
-      activeDrawHandler.current = null;
-    }
-    if (drawFeatureGroup.current && map) {
-      map.removeLayer(drawFeatureGroup.current);
-      drawFeatureGroup.current = null;
-    }
-    if (backdropLayer.current && map) {
-      map.removeLayer(backdropLayer.current);
-      backdropLayer.current = null;
-    }
-    setEditingField(null);
-    setDrawnGeometry(null);
-    if (map) {
-      if (viewMode === "fields" && fieldLayer.current) fieldLayer.current.addTo(map);
-      if (viewMode === "parcels" && parcelLayer.current) parcelLayer.current.addTo(map);
-    }
+  const redraw = () => {
+    removeEditLayer();
+    history.current = [];
+    startDraw();
   };
 
-  const startDrawNewField = (parcelId?: string | null, presetName?: string) => {
-    const name = presetName ?? window.prompt("Navn på den nye mark:");
-    if (!name || !name.trim()) return;
-    const map = leafletMap.current;
-    if (!map) return;
-    setEditingField({ id: null, name: name.trim(), parcelId: parcelId ?? null });
-    setDrawnGeometry(null);
-    setSelectedParcel(null);
-    setSelectedField(null);
-    if (fieldLayer.current && map.hasLayer(fieldLayer.current)) map.removeLayer(fieldLayer.current);
-    
-    if (parcelLayer.current && map.hasLayer(parcelLayer.current)) map.removeLayer(parcelLayer.current);
-    if (rawGeojson.current) {
-      backdropLayer.current = L.geoJSON(rawGeojson.current as unknown as GeoJSON.GeoJsonObject, {
-        interactive: false,
-        style: (feature) => {
-          const p = (feature?.properties as FeatureProps | undefined);
-          const isTarget = parcelId && p?.parcel?.id === parcelId;
-          return {
-            color: isTarget ? "#1D9E75" : "#1f2937",
-            weight: isTarget ? 2.5 : 1.5,
-            opacity: isTarget ? 1 : 0.85,
-            dashArray: isTarget ? undefined : "4 3",
-            fill: false,
-          };
-        },
-        onEachFeature: (feature, lyr) => {
-          const p = feature.properties as FeatureProps;
-          (lyr as L.Path).bindTooltip(`Matr. ${p.matrikelnr ?? "?"}`, { sticky: true });
-        },
-      }).addTo(map);
-    }
-    const fg = new L.FeatureGroup().addTo(map);
-    drawFeatureGroup.current = fg;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const drawHandler = new (L as any).Draw.Polygon(map, {
-      shapeOptions: { color: "#1D9E75", weight: 3, fillOpacity: 0.35 },
-      allowIntersection: false,
-      showArea: false,
-    });
-    drawHandler.enable();
-    activeDrawHandler.current = drawHandler;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    map.once((L as any).Draw.Event.CREATED, (evt: any) => {
-      const layer = evt.layer as L.Polygon;
-      fg.addLayer(layer);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (layer as any).editing?.enable();
-      const geo = layer.toGeoJSON() as Feature<Polygon>;
-      setDrawnGeometry(geo.geometry);
-      layer.on("edit", () => {
-        const g = layer.toGeoJSON() as Feature<Polygon>;
-        setDrawnGeometry(g.geometry);
-      });
-      activeDrawHandler.current = null;
-    });
+  const startFromOutline = () => {
+    if (!sessionOutline) return;
+    mapRef.current?.pm.disableDraw();
+    history.current = [];
+    loadShape(simplifyShape(sessionOutline), true);
   };
 
-  const commitDrawing = async () => {
-    if (!editingField || !drawnGeometry) return;
+  const refresh = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["matrikel-data"] }),
+      qc.invalidateQueries({ queryKey: ["forest-parcels"] }),
+    ]);
+  };
+
+  const save = async () => {
+    const layer = editLayer.current;
+    const shape = layer ? asShape(layer.toGeoJSON().geometry) : null;
+    if (!session || !shape) return;
     setSaving(true);
     try {
-      if (editingField.id == null) {
-        await createFieldFn({ data: { name: editingField.name, use_type: null, geometry: drawnGeometry, parcelId: editingField.parcelId ?? null } });
+      let fieldId = session.fieldId;
+      if (fieldId) {
+        await saveGeometryFn({ data: { fieldId, geometry: shape } });
       } else {
-        await saveGeometryFn({ data: { fieldId: editingField.id, geometry: drawnGeometry } });
+        const created = await createFieldFn({
+          data: {
+            name: session.name,
+            use_type: session.useType,
+            geometry: shape,
+            parcelId: session.parcelId,
+          },
+        });
+        fieldId = created.id;
       }
-      window.location.reload();
+      await refresh();
+      endSession();
+      setViewMode("fields");
+      setSelectedFieldId(fieldId);
+      toast.success(`Tegningen af "${session.name}" er gemt`);
     } catch (e) {
       console.error(e);
+      toast.error("Tegningen kunne ikke gemmes. Prøv igen.");
+    } finally {
       setSaving(false);
-      setError("Kunne ikke gemme geometri.");
     }
   };
 
+  const removeDrawing = async () => {
+    if (!session?.fieldId) return;
+    if (!window.confirm(`Fjern tegningen af "${session.name}" fra kortet? Selve marken bevares.`))
+      return;
+    setSaving(true);
+    try {
+      await saveGeometryFn({ data: { fieldId: session.fieldId, geometry: null } });
+      await refresh();
+      endSession();
+      toast.success(`Tegningen af "${session.name}" er fjernet`);
+    } catch (e) {
+      console.error(e);
+      toast.error("Tegningen kunne ikke fjernes. Prøv igen.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  handlers.current = {
+    onCreate: (layer) => {
+      mapRef.current?.removeLayer(layer);
+      const shape = asShape((layer as L.Polygon).toGeoJSON().geometry);
+      if (!shape) return;
+      history.current = [];
+      loadShape(shape, true);
+    },
+    onDrawProgress: refreshDrawProgress,
+  };
+
+  // ---- Map setup ---------------------------------------------------------
+
+  useEffect(() => {
+    if (!mapEl.current || mapRef.current) return;
+    const map = L.map(mapEl.current, { zoomControl: false, maxZoom: 21 }).setView(
+      [56.7115, 8.92],
+      15,
+    );
+    mapRef.current = map;
+    // Bottom right, so the zoom buttons never sit under the drawing toolbar.
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    const matrikelPane = map.createPane("matrikler");
+    matrikelPane.style.zIndex = "390";
+
+    const luftfoto = createOrtofotoLayer({
+      maxNativeZoom: 20,
+      maxZoom: 21,
+      attribution: "Indeholder data fra Klimadatastyrelsen, Ortofoto forår",
+    });
+    let loaded = 0;
+    let failed = 0;
+    luftfoto.on("tileload", () => (loaded += 1));
+    luftfoto.on("tileerror", () => {
+      failed += 1;
+      if (loaded === 0 && failed === 3) {
+        setBase("satellit");
+        setNotice(
+          "De danske luftfotos kunne ikke hentes lige nu – viser satellitbilleder i stedet.",
+        );
+      }
+    });
+    baseLayers.current = {
+      luftfoto,
+      satellit: L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxNativeZoom: 18,
+          maxZoom: 21,
+          attribution: "Tiles © Esri — Esri, Maxar, Earthstar Geographics",
+        },
+      ),
+      kort: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxNativeZoom: 19,
+        maxZoom: 21,
+        attribution: "© OpenStreetMap contributors",
+      }),
+    };
+    overlay.current = L.layerGroup().addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+
+    map.on("pm:create", (e) => handlers.current.onCreate(e.layer));
+    map.on("pm:drawstart", (e) => {
+      e.workingLayer.on("pm:vertexadded", () =>
+        window.setTimeout(() => handlers.current.onDrawProgress(), 0),
+      );
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      baseLayers.current = null;
+      overlay.current = null;
+      editLayer.current = null;
+      fitted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layers = baseLayers.current;
+    if (!map || !layers) return;
+    for (const [key, layer] of Object.entries(layers) as [BaseMap, L.TileLayer][]) {
+      if (key === base) layer.addTo(map);
+      else if (map.hasLayer(layer)) map.removeLayer(layer);
+    }
+  }, [base]);
+
+  // Rebuild the outlines whenever data, view or selection changes.
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = overlay.current;
+    if (!map || !group) return;
+    group.clearLayers();
+    if (!model) return;
+    const drawing = sessionKey !== null;
+    const lineColor = base === "kort" ? "#1f2937" : "#ffffff";
+
+    if (viewMode === "parcels" && !drawing) {
+      for (const m of model.matrikler) {
+        const color = colorOf(m.use_type);
+        const selected = m.key === selectedMatrikelKey;
+        const layer = L.geoJSON(toFeature(m.geometry), {
+          style: () => ({
+            color,
+            fillColor: color,
+            weight: selected ? 4 : 2.5,
+            fillOpacity: selected ? 0.45 : 0.2,
+          }),
+        });
+        layer.bindTooltip(m.matrikelnr, {
+          permanent: true,
+          direction: "center",
+          className: "field-label",
+        });
+        layer.on("click", () => {
+          setSelectedMatrikelKey(m.key);
+          setSelectedFieldId(null);
+        });
+        group.addLayer(layer);
+      }
+    } else {
+      if (drawing || showMatrikler) {
+        for (const m of model.matrikler) {
+          const layer = L.geoJSON(toFeature(m.geometry), {
+            pane: "matrikler",
+            interactive: false,
+            style: () => ({
+              color: lineColor,
+              weight: 1.5,
+              opacity: 0.9,
+              dashArray: "6 5",
+              fill: false,
+            }),
+          } as L.GeoJSONOptions);
+          layer.bindTooltip(m.matrikelnr, {
+            permanent: true,
+            direction: "center",
+            className: "matrikel-label",
+          });
+          group.addLayer(layer);
+        }
+      }
+      for (const f of model.fields) {
+        if (!f.geometry || f.id === sessionKey) continue;
+        const color = colorOf(f.use_type);
+        const selected = f.id === selectedFieldId;
+        const layer = L.geoJSON(toFeature(f.geometry), {
+          interactive: !drawing,
+          style: () => ({
+            color,
+            fillColor: color,
+            weight: selected ? 4 : 2.5,
+            opacity: drawing ? 0.7 : 1,
+            fillOpacity: drawing ? 0.08 : selected ? 0.45 : 0.2,
+          }),
+        } as L.GeoJSONOptions);
+        layer.bindTooltip(f.name, {
+          permanent: true,
+          direction: "center",
+          className: "field-label",
+        });
+        layer.on("click", () => {
+          setSelectedFieldId(f.id);
+          setSelectedMatrikelKey(null);
+        });
+        group.addLayer(layer);
+      }
+    }
+
+    if (!fitted.current) {
+      const all = L.featureGroup(group.getLayers());
+      const bounds = all.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [30, 30] });
+        fitted.current = true;
+      }
+    }
+
+    // Start drawing only after the helper lines are on the map, so points can snap to them.
+    const pending = pendingStart.current;
+    if (pending !== null) {
+      pendingStart.current = null;
+      if (pending === "draw") startDraw();
+      else loadShape(pending, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, viewMode, showMatrikler, selectedFieldId, selectedMatrikelKey, sessionKey, base]);
+
+  // "Tegn på kort" from the field list opens the map with ?drawField=…
+  useEffect(() => {
+    if (!drawFieldId || !model || triggeredDraw.current === drawFieldId) return;
+    const field = model.fields.find((f) => f.id === drawFieldId);
+    if (!field) return;
+    triggeredDraw.current = drawFieldId;
+    drawField(field);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawFieldId, model]);
+
+  useEffect(() => {
+    if (!sessionKey) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKey]);
+
+  const focusField = (field: MapField) => {
+    setViewMode("fields");
+    setSelectedMatrikelKey(null);
+    setSelectedFieldId(field.id);
+    const around = field.geometry ?? (model ? matrikelOutline(field.id, model.matrikler) : null);
+    if (around) mapRef.current?.fitBounds(boundsOf(around), { padding: [60, 60], maxZoom: 18 });
+  };
+
+  const submitNewField = () => {
+    const name = newField?.name.trim();
+    if (!newField || !name) return;
+    beginSession(
+      {
+        fieldId: null,
+        name,
+        useType: newField.useType === NO_TYPE ? null : (newField.useType as UseType),
+        parcelId: newField.parcelId,
+      },
+      null,
+    );
+  };
+
+  const busy = !!session;
 
   return (
-    <div>
-      <div className="flex gap-2 mb-3">
-        <button
-          onClick={() => setViewMode("fields")}
-          className="px-3.5 py-1.5 text-[13px] rounded-md border border-border transition-colors cursor-pointer"
-          style={{
-            background: viewMode === "fields" ? "#1D9E75" : "transparent",
-            color: viewMode === "fields" ? "#fff" : "var(--muted-foreground)",
-          }}
-        >
-          Marker og skov
-        </button>
-        <button
-          onClick={() => setViewMode("parcels")}
-          className="px-3.5 py-1.5 text-[13px] rounded-md border border-border transition-colors cursor-pointer"
-          style={{
-            background: viewMode === "parcels" ? "#1D9E75" : "transparent",
-            color: viewMode === "parcels" ? "#fff" : "var(--muted-foreground)",
-          }}
-        >
-          Matrikler
-        </button>
-        <div className="flex-1" />
-        <button
-          onClick={() => startDrawNewField()}
-          disabled={!!editingField}
-          className="px-3.5 py-1.5 text-[13px] rounded-md bg-[#1D9E75] text-white hover:opacity-90 disabled:opacity-40"
-        >
-          + Ny mark
-        </button>
-      </div>
-
-      <div className="relative w-full h-[70vh] rounded-lg overflow-hidden border border-border bg-muted">
-        <div ref={mapRef} className="absolute inset-0" />
-
-        <div className="absolute top-3 right-3 z-[400] rounded-md bg-background/95 backdrop-blur p-3 shadow-sm border border-border text-xs space-y-1.5">
-          {(Object.entries(USE_TYPE_LABELS) as [UseType, string][]).map(([key, label]) => (
-            <div key={key} className="flex items-center gap-2">
-              <span
-                className="inline-block w-3 h-3 rounded-sm"
-                style={{ background: USE_TYPE_COLORS[key] }}
-              />
-              <span>{label}</span>
-            </div>
-          ))}
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-sm bg-[#888]" />
-            <span>Ikke registreret</span>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex gap-1" role="group" aria-label="Visning">
+            <Button
+              size="sm"
+              variant={viewMode === "fields" ? "default" : "outline"}
+              disabled={busy}
+              onClick={() => {
+                setViewMode("fields");
+                setSelectedMatrikelKey(null);
+              }}
+            >
+              Marker
+            </Button>
+            <Button
+              size="sm"
+              variant={viewMode === "parcels" ? "default" : "outline"}
+              disabled={busy}
+              onClick={() => {
+                setViewMode("parcels");
+                setSelectedFieldId(null);
+              }}
+            >
+              Matrikler
+            </Button>
           </div>
+          <div className="flex gap-1" role="group" aria-label="Baggrund">
+            {(Object.keys(BASE_LABELS) as BaseMap[]).map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={base === key ? "secondary" : "ghost"}
+                aria-pressed={base === key}
+                onClick={() => {
+                  setBase(key);
+                  setNotice(null);
+                }}
+              >
+                {BASE_LABELS[key]}
+              </Button>
+            ))}
+          </div>
+          {viewMode === "fields" && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Switch
+                checked={showMatrikler}
+                onCheckedChange={setShowMatrikler}
+                disabled={busy}
+                aria-label="Vis matrikelskel"
+              />
+              Matrikelskel
+            </label>
+          )}
+          <div className="flex-1" />
+          <Button
+            size="sm"
+            disabled={busy || !model}
+            onClick={() => setNewField({ name: "", useType: "omdrift", parcelId: null })}
+          >
+            <Plus className="size-4" />
+            Ny mark
+          </Button>
         </div>
 
-        {loading && (
-          <div className="absolute inset-0 z-[500] flex items-center justify-center bg-background/60 text-sm text-muted-foreground">
-            Henter matrikeldata…
-          </div>
-        )}
-        {error && (
-          <div className="absolute top-3 left-3 z-[500] rounded-md bg-destructive/10 text-destructive border border-destructive/30 px-3 py-2 text-xs max-w-xs">
-            {error}
-          </div>
-        )}
-
-        {selectedField && (
-          <div className="absolute bottom-3 left-3 right-3 z-[450] md:right-auto md:w-96 rounded-lg bg-background border border-border shadow-lg p-4">
-            <div className="flex items-start gap-3">
-              <div
-                className="shrink-0 w-10 h-10 rounded-md flex items-center justify-center text-white text-xs font-medium"
-                style={{
-                  background: selectedField.use_type
-                    ? USE_TYPE_COLORS[selectedField.use_type]
-                    : "#888",
-                }}
-              >
-                {selectedField.name.slice(0, 2)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium">{selectedField.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {selectedField.use_type
-                    ? USE_TYPE_LABELS[selectedField.use_type]
-                    : "Ikke registreret"}
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setSelectedField(null);
-                  resetFieldStyles();
-                }}
-                className="text-muted-foreground hover:text-foreground text-sm leading-none"
-                aria-label="Luk"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <MetricCard label="Samlet areal" value={`${selectedField.totalHa} ha`} />
-              <MetricCard label="Matrikler" value={selectedField.matrikler.join(", ")} />
-              <MetricCard
-                label="Forpagtningsareal"
-                value={selectedField.lease_area_ha != null ? `${selectedField.lease_area_ha} ha` : "—"}
-              />
-              <MetricCard
-                label="Støtteberettiget"
-                value={selectedField.eligible_area_ha != null ? `${selectedField.eligible_area_ha} ha` : "—"}
-              />
-              <MetricCard
-                label="Pris pr. ha"
-                value={
-                  selectedField.lease_price_per_ha != null
-                    ? `${selectedField.lease_price_per_ha.toLocaleString("da-DK")} kr`
-                    : "—"
-                }
-              />
-              <MetricCard
-                label="Årlig afgift"
-                value={
-                  selectedField.lease_area_ha != null && selectedField.lease_price_per_ha != null
-                    ? `${(selectedField.lease_area_ha * selectedField.lease_price_per_ha).toLocaleString("da-DK")} kr`
-                    : "—"
-                }
-              />
-              <MetricCard label="Jordtype" value={selectedField.soil_type ?? "—"} />
-              <MetricCard label="Drænlagt" value={selectedField.is_drained ? "Ja" : "Nej"} />
-              <MetricCard label="Vandingsret" value={selectedField.has_irrigation ? "Ja" : "Nej"} />
-              <MetricCard label="Forpagter" value={selectedField.leaseholder ?? "—"} />
-              <MetricCard
-                label="Årlig leje (kontrakt)"
-                value={selectedField.annualFee != null ? formatDKK(selectedField.annualFee) : "—"}
-              />
-              <MetricCard
-                label="Kontrakt slut"
-                value={formatDate(selectedField.contractEnd) ?? "—"}
-              />
-            </div>
-            {selectedField.notes && (
-              <p className="mt-3 text-xs text-muted-foreground whitespace-pre-wrap">
-                {selectedField.notes}
-              </p>
-            )}
-
-            <div className="mt-3 pt-3 border-t border-border flex justify-end">
-              <button
-                onClick={() => startDrawField(selectedField.id)}
-                className="px-3 py-1.5 text-xs rounded-md bg-[#1D9E75] text-white hover:opacity-90"
-              >
-                Tegn / rediger geometri
-              </button>
-            </div>
-          </div>
-        )}
-
-        {editingField && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[500] rounded-lg bg-background border border-border shadow-lg px-4 py-3 flex items-center gap-3">
-            <div className="text-sm">
-              {drawnGeometry
-                ? `Tilpas hjørnerne eller gem polygonen for "${editingField.name}".`
-                : `Klik på kortet for at tegne "${editingField.name}". Dobbeltklik for at afslutte.`}
-            </div>
-            <button
-              onClick={cancelDrawing}
-              disabled={saving}
-              className="px-3 py-1 text-xs rounded-md border border-border hover:bg-muted"
+        {newField && !session && (
+          <form
+            className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitNewField();
+            }}
+          >
+            <Input
+              autoFocus
+              aria-label="Navn på den nye mark"
+              placeholder="Navn på den nye mark"
+              className="h-9 w-56"
+              maxLength={200}
+              value={newField.name}
+              onChange={(e) => setNewField({ ...newField, name: e.target.value })}
+            />
+            <Select
+              value={newField.useType}
+              onValueChange={(useType) => setNewField({ ...newField, useType })}
             >
+              <SelectTrigger className="h-9 w-44" aria-label="Type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(USE_TYPE_LABELS) as UseType[]).map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {USE_TYPE_LABELS[key]}
+                  </SelectItem>
+                ))}
+                <SelectItem value={NO_TYPE}>Ikke angivet</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button type="submit" size="sm" disabled={!newField.name.trim()}>
+              <Pencil className="size-4" />
+              Tegn på kortet
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setNewField(null)}>
               Annullér
-            </button>
-            <button
-              onClick={commitDrawing}
-              disabled={!drawnGeometry || saving}
-              className="px-3 py-1 text-xs rounded-md bg-[#1D9E75] text-white disabled:opacity-40"
+            </Button>
+          </form>
+        )}
+
+        <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-border bg-muted">
+          <div ref={mapEl} className="absolute inset-0" data-testid="field-map" />
+
+          {isLoading && (
+            <div className="absolute inset-0 z-[500] flex items-center justify-center bg-background/60 text-sm text-muted-foreground">
+              Henter marker og matrikler…
+            </div>
+          )}
+          {(error || notice) && !session && (
+            <div className="absolute left-3 top-3 z-[500] max-w-xs rounded-md border border-border bg-background px-3 py-2 text-xs shadow-sm">
+              {error instanceof Error ? error.message : notice}
+            </div>
+          )}
+
+          {session && (
+            <div
+              className="absolute left-1/2 top-3 z-[500] w-[min(46rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-border bg-background p-3 shadow-lg"
+              role="region"
+              aria-label="Tegneværktøj"
             >
-              {saving ? "Gemmer…" : "Gem"}
-            </button>
-          </div>
-        )}
-
-
-        {selectedParcel && (
-          <div className="absolute bottom-3 left-3 right-3 z-[450] md:right-auto md:w-96 rounded-lg bg-background border border-border shadow-lg p-4">
-            <div className="flex items-start gap-3">
-              <div
-                className="shrink-0 w-10 h-10 rounded-md flex items-center justify-center text-white text-sm font-medium"
-                style={{
-                  background: selectedParcel.parcel?.use_type
-                    ? USE_TYPE_COLORS[selectedParcel.parcel.use_type]
-                    : "#888",
-                }}
-              >
-                {selectedParcel.matrikelnr ?? "?"}
-              </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <div className="text-sm font-medium">
-                  Matr. {selectedParcel.matrikelnr} ·{" "}
-                  {selectedParcel.ejerlavsnavn ?? "Harre By, Harre"}
+                  {session.hadDrawing ? "Retter" : "Tegner"} "{session.name}"
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {selectedParcel.parcel?.use_type
-                    ? USE_TYPE_LABELS[selectedParcel.parcel.use_type]
-                    : "Ikke registreret"}
+                <div className="text-sm tabular-nums" data-testid="draw-area">
+                  Areal: <span className="font-semibold">{ha(session.areaHa)}</span>
                 </div>
               </div>
-              <button
-                onClick={() => {
-                  setSelectedParcel(null);
-                  resetParcelStyles();
-                }}
-                className="text-muted-foreground hover:text-foreground text-sm leading-none"
-                aria-label="Luk"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <MetricCard
-                label="Areal (registreret)"
-                value={
-                  selectedParcel.registreretAreal != null
-                    ? `${(selectedParcel.registreretAreal / 10000).toFixed(2)} ha`
-                    : "—"
-                }
-              />
-              <MetricCard
-                label="Areal (netto)"
-                value={
-                  selectedParcel.parcel?.net_area_ha != null
-                    ? `${selectedParcel.parcel.net_area_ha} ha`
-                    : "—"
-                }
-              />
-              {selectedParcel.parcel?.field?.name && (
-                <MetricCard label="Mark" value={selectedParcel.parcel.field.name} />
-              )}
-              {selectedParcel.parcel?.use_type === "omdrift" &&
-                selectedParcel.parcel.land_leases && (
-                  <>
-                    <MetricCard
-                      label="Forpagter"
-                      value={selectedParcel.parcel.land_leases.leaseholder?.name ?? "—"}
-                    />
-                    <MetricCard
-                      label="Årlig leje"
-                      value={
-                        selectedParcel.parcel.land_leases.annual_fee != null
-                          ? formatDKK(selectedParcel.parcel.land_leases.annual_fee)
-                          : "—"
-                      }
-                    />
-                    <MetricCard
-                      label="Kontrakt slut"
-                      value={formatDate(selectedParcel.parcel.land_leases.contract_end) ?? "—"}
-                    />
-                  </>
-                )}
-            </div>
-
-            {selectedParcel.parcel?.notes && (
-              <p className="mt-3 text-xs text-muted-foreground whitespace-pre-wrap">
-                {selectedParcel.parcel.notes}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {session.stage === "draw"
+                  ? "Klik rundt langs markens kant – punkterne klikker selv fast på matrikelskel og nabomarker. Klik på det første punkt for at lukke figuren."
+                  : "Træk i et hjørne for at flytte det, træk i et midtpunkt for at tilføje et nyt hjørne, og højreklik på et hjørne for at fjerne det."}
               </p>
-            )}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!session.canUndo || saving}
+                  onClick={undo}
+                >
+                  <Undo2 className="size-4" />
+                  Fortryd
+                </Button>
+                {session.stage === "draw" && session.points >= 3 && (
+                  <Button size="sm" variant="outline" onClick={finishShape}>
+                    <Check className="size-4" />
+                    Luk figuren
+                  </Button>
+                )}
+                {session.stage === "draw" && sessionOutline && (
+                  <Button size="sm" variant="outline" onClick={startFromOutline}>
+                    Start fra matrikelskel
+                  </Button>
+                )}
+                {session.stage === "edit" && (
+                  <Button size="sm" variant="outline" disabled={saving} onClick={redraw}>
+                    <RotateCcw className="size-4" />
+                    Tegn forfra
+                  </Button>
+                )}
+                {session.hadDrawing && session.fieldId && (
+                  <Button size="sm" variant="ghost" disabled={saving} onClick={removeDrawing}>
+                    <Trash2 className="size-4" />
+                    Fjern tegning
+                  </Button>
+                )}
+                <div className="flex-1" />
+                <Button size="sm" variant="ghost" disabled={saving} onClick={endSession}>
+                  Annullér
+                </Button>
+                <Button size="sm" disabled={session.stage !== "edit" || saving} onClick={save}>
+                  {saving ? "Gemmer…" : "Gem"}
+                </Button>
+              </div>
+            </div>
+          )}
 
-            {selectedParcel.parcel?.field?.id ? (
-              <div className="mt-3 pt-3 border-t border-border flex justify-end">
-                <button
-                  onClick={() =>
-                    startDrawField(
-                      selectedParcel.parcel!.field!.id,
-                      selectedParcel.parcel!.field!.name,
-                    )
+          {selectedField && !session && (
+            <InfoCard
+              title={selectedField.name}
+              subtitle={
+                selectedField.use_type
+                  ? USE_TYPE_LABELS[selectedField.use_type]
+                  : "Type ikke angivet"
+              }
+              color={colorOf(selectedField.use_type)}
+              onClose={() => setSelectedFieldId(null)}
+            >
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <MetricCard
+                  label="Tegnet areal"
+                  value={selectedField.geometry ? ha(selectedField.drawnHa) : "Ikke tegnet"}
+                />
+                <MetricCard
+                  label="Matrikler"
+                  value={selectedField.matrikler.length ? selectedField.matrikler.join(", ") : "—"}
+                />
+                <MetricCard label="Forpagtningsareal" value={ha(selectedField.lease_area_ha)} />
+                <MetricCard label="Støtteberettiget" value={ha(selectedField.eligible_area_ha)} />
+                <MetricCard
+                  label="Pris pr. ha"
+                  value={
+                    selectedField.lease_price_per_ha != null
+                      ? formatDKK(selectedField.lease_price_per_ha)
+                      : "—"
                   }
-                  className="px-3 py-1.5 text-xs rounded-md bg-[#1D9E75] text-white hover:opacity-90"
-                >
-                  Tegn / rediger marken "{selectedParcel.parcel.field.name}"
-                </button>
+                />
+                <MetricCard label="Jordtype" value={selectedField.soil_type ?? "—"} />
+                <MetricCard label="Forpagter" value={selectedField.leaseholder ?? "—"} />
+                <MetricCard
+                  label="Årlig leje (aftale)"
+                  value={selectedField.annualFee != null ? formatDKK(selectedField.annualFee) : "—"}
+                />
+                <MetricCard
+                  label="Aftale slut"
+                  value={formatDate(selectedField.contractEnd) ?? "—"}
+                />
+                <MetricCard
+                  label="Dræn / vanding"
+                  value={`${selectedField.is_drained ? "Ja" : "Nej"} / ${selectedField.has_irrigation ? "Ja" : "Nej"}`}
+                />
               </div>
-            ) : selectedParcel.parcel?.id ? (
-              <div className="mt-3 pt-3 border-t border-border flex justify-end">
-                <button
-                  onClick={() => startDrawNewField(selectedParcel.parcel!.id)}
-                  className="px-3 py-1.5 text-xs rounded-md bg-[#1D9E75] text-white hover:opacity-90"
-                >
-                  + Tegn ny mark her
-                </button>
+              {selectedField.notes && (
+                <p className="mt-3 whitespace-pre-wrap text-xs text-muted-foreground">
+                  {selectedField.notes}
+                </p>
+              )}
+              <div className="mt-3 flex justify-end border-t border-border pt-3">
+                <Button size="sm" onClick={() => drawField(selectedField)}>
+                  <Pencil className="size-4" />
+                  {selectedField.geometry ? "Ret tegning" : "Tegn marken"}
+                </Button>
               </div>
-            ) : null}
-          </div>
+            </InfoCard>
+          )}
 
-        )}
-
+          {selectedMatrikel && !session && (
+            <MatrikelCard
+              matrikel={selectedMatrikel}
+              onClose={() => setSelectedMatrikelKey(null)}
+              onNewField={() =>
+                setNewField({ name: "", useType: "omdrift", parcelId: selectedMatrikel.parcelId })
+              }
+            />
+          )}
+        </div>
       </div>
+
+      <aside className="min-w-0 space-y-4" aria-label="Marker">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {(Object.keys(USE_TYPE_LABELS) as UseType[]).map((key) => (
+            <span key={key} className="flex items-center gap-1.5">
+              <span
+                className="inline-block size-3 rounded-sm border border-border"
+                style={{ background: USE_TYPE_COLORS[key] }}
+              />
+              {USE_TYPE_LABELS[key]}
+            </span>
+          ))}
+        </div>
+
+        <section>
+          <h2 className="mb-2 text-sm font-semibold">
+            Mangler indtegning ({missingFields.length})
+          </h2>
+          {missingFields.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Alle marker er tegnet på kortet.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {missingFields.map((f) => (
+                <li
+                  key={f.id}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 ${f.id === selectedFieldId ? "bg-muted" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="min-w-0 text-left"
+                    disabled={busy}
+                    onClick={() => focusField(f)}
+                  >
+                    <div className="truncate text-sm font-medium">{f.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {f.matrikler.length ? `Matr. ${f.matrikler.join(", ")}` : "Ingen matrikel"}
+                    </div>
+                  </button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    disabled={busy}
+                    aria-label={`Tegn ${f.name}`}
+                    onClick={() => drawField(f)}
+                  >
+                    <Pencil className="size-4" />
+                    Tegn
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-semibold">Tegnet på kortet ({drawnFields.length})</h2>
+          {drawnFields.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Ingen marker er tegnet endnu.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {drawnFields.map((f) => (
+                <li key={f.id} className={f.id === selectedFieldId ? "bg-muted" : ""}>
+                  <button
+                    type="button"
+                    className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left"
+                    disabled={busy}
+                    onClick={() => focusField(f)}
+                  >
+                    <span
+                      className="inline-block size-3 rounded-sm border border-border"
+                      style={{ background: colorOf(f.use_type) }}
+                    />
+                    <span className="truncate text-sm font-medium">{f.name}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {ha(f.drawnHa)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </aside>
     </div>
   );
-});
+}
 
+function InfoCard({
+  title,
+  subtitle,
+  color,
+  onClose,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  color: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="absolute bottom-3 left-3 right-3 z-[450] max-h-[60%] overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-lg md:right-auto md:w-96">
+      <div className="flex items-start gap-3">
+        <span
+          className="mt-1 inline-block size-4 shrink-0 rounded-sm border border-border"
+          style={{ background: color }}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium">{title}</div>
+          <div className="text-xs text-muted-foreground">{subtitle}</div>
+        </div>
+        <Button size="icon" variant="ghost" className="size-7" aria-label="Luk" onClick={onClose}>
+          <X className="size-4" />
+        </Button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function MatrikelCard({
+  matrikel,
+  onClose,
+  onNewField,
+}: {
+  matrikel: MapMatrikel;
+  onClose: () => void;
+  onNewField: () => void;
+}) {
+  return (
+    <InfoCard
+      title={`Matr. ${matrikel.matrikelnr} · ${matrikel.ejerlavsnavn ?? "Harre By, Harre"}`}
+      subtitle={matrikel.use_type ? USE_TYPE_LABELS[matrikel.use_type] : "Type ikke angivet"}
+      color={colorOf(matrikel.use_type)}
+      onClose={onClose}
+    >
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <MetricCard label="Areal (registreret)" value={ha(matrikel.registreretHa)} />
+        <MetricCard label="Areal (netto)" value={ha(matrikel.netHa)} />
+        <MetricCard
+          label="Marker"
+          value={matrikel.fieldNames.length ? matrikel.fieldNames.join(", ") : "—"}
+        />
+        <MetricCard label="Forpagter" value={matrikel.leaseholder ?? "—"} />
+        <MetricCard
+          label="Årlig leje"
+          value={matrikel.annualFee != null ? formatDKK(matrikel.annualFee) : "—"}
+        />
+        <MetricCard label="Aftale slut" value={formatDate(matrikel.contractEnd) ?? "—"} />
+      </div>
+      {matrikel.notes && (
+        <p className="mt-3 whitespace-pre-wrap text-xs text-muted-foreground">{matrikel.notes}</p>
+      )}
+      {matrikel.parcelId && (
+        <div className="mt-3 flex justify-end border-t border-border pt-3">
+          <Button size="sm" variant="outline" onClick={onNewField}>
+            <Plus className="size-4" />
+            Ny mark på denne matrikel
+          </Button>
+        </div>
+      )}
+    </InfoCard>
+  );
+}
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5">
       <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="text-sm font-medium truncate">{value}</div>
+      <div className="truncate text-sm font-medium" title={value}>
+        {value}
+      </div>
     </div>
   );
 }
-
-export { USE_TYPE_COLORS, USE_TYPE_LABELS };

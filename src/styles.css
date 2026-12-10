@@ -149,3 +149,28 @@
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 }
+
+/* Field map: name labels drawn straight on the aerial photo. */
+.leaflet-tooltip.field-label,
+.leaflet-tooltip.matrikel-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 12px;
+  text-shadow:
+    0 0 2px #000,
+    0 0 4px #000,
+    0 1px 6px #000;
+}
+.leaflet-tooltip.matrikel-label {
+  font-weight: 500;
+  font-size: 10px;
+  opacity: 0.85;
+}
+.leaflet-tooltip.field-label::before,
+.leaflet-tooltip.matrikel-label::before {
+  display: none;
+}

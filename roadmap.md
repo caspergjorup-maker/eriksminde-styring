@@ -29,3 +29,7 @@
 - [x] Link fra mark til skovparcel, markens navn og omrids på parcellen, aktiviteter valgt pr. parcel
 - [x] Claude kan oprette og rette skovparceller og skovaktiviteter; testet og kontrolleret i appen
 
+# Korttegnet areal på marker
+- [x] Find kilden til de forkerte hektartal og fjern hele matriklens areal som erstatning for en mark uden tegning
+- [x] Kontrollér viste arealer og total i appen
+

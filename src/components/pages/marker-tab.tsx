@@ -370,7 +370,7 @@ export function MarkerPage() {
                   </td>
                   <td
                     className="px-3 py-2 text-right tabular-nums text-muted-foreground"
-                    title="Beregnet ud fra polygonen tegnet på kortet"
+                    title="Beregnet kun ud fra markens egen tegning på kortet — ikke hele matriklens areal"
                   >
                     {f.mapAreaHa != null ? `${f.mapAreaHa} ha` : "—"}
                   </td>

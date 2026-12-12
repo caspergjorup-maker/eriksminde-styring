@@ -14,6 +14,7 @@ import {
 } from "@/lib/use-matrikel";
 import { SOIL_TYPES, updateField, deleteField, setFieldParcels } from "@/lib/fields.functions";
 import { listForestParcels } from "@/lib/forest.functions";
+import { fieldSupportLabel } from "@/lib/field-support";
 
 import {
   AlertDialog,
@@ -79,7 +80,7 @@ const FIELD_COLUMNS: FilterColumn<FieldRow>[] = [
   },
   { key: "lease_area_ha", label: "Forpagtningsareal (ha)", type: "number", get: (f) => f.lease_area_ha, sortable: true, sortValue: (f) => f.lease_area_ha },
   { key: "drawnHa", label: "Tegnet areal (ha)", type: "number", get: (f) => f.drawnHa, sortable: true, sortValue: (f) => f.drawnHa },
-  { key: "eligible_area_ha", label: "Støtteberettiget (ha)", type: "number", get: (f) => f.eligible_area_ha, sortable: true, sortValue: (f) => f.eligible_area_ha },
+  { key: "support", label: "Støtteberettiget", type: "enum", get: (f) => fieldSupportLabel(f.use_type), options: [{ value: "Ja", label: "Ja" }, { value: "Nej", label: "Nej" }], sortable: true, sortValue: (f) => fieldSupportLabel(f.use_type) },
   { key: "lease_price_per_ha", label: "Pris/ha (kr)", type: "number", get: (f) => f.lease_price_per_ha, sortable: true, sortValue: (f) => f.lease_price_per_ha },
   {
     key: "annual",
@@ -262,7 +263,7 @@ export function MarkerPage() {
               <SortableHeader label="Type" sortKey="use_type" sort={filters.sort} onToggle={filters.toggleSort} />
               <SortableHeader label="Forpagtningsareal" sortKey="lease_area_ha" sort={filters.sort} onToggle={filters.toggleSort} align="right" />
               <SortableHeader label="Tegnet areal" sortKey="drawnHa" sort={filters.sort} onToggle={filters.toggleSort} align="right" />
-              <SortableHeader label="Støtteberettiget" sortKey="eligible_area_ha" sort={filters.sort} onToggle={filters.toggleSort} align="right" />
+              <SortableHeader label="Støtteberettiget" sortKey="support" sort={filters.sort} onToggle={filters.toggleSort} />
               <SortableHeader label="Pris/ha" sortKey="lease_price_per_ha" sort={filters.sort} onToggle={filters.toggleSort} align="right" />
               <SortableHeader label="Årlig afgift" sortKey="annual" sort={filters.sort} onToggle={filters.toggleSort} align="right" />
               <SortableHeader label="Jordtype" sortKey="soil_type" sort={filters.sort} onToggle={filters.toggleSort} />
@@ -379,14 +380,8 @@ export function MarkerPage() {
                       ? `${f.drawnHa.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ha`
                       : <span className="text-xs text-muted-foreground">{f.hasDrawing ? "—" : "Ikke tegnet"}</span>}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {tableEdit ? (
-                      <InlineNumber
-                        key={String(f.eligible_area_ha)}
-                        value={f.eligible_area_ha}
-                        onCommit={(v) => { if (v !== f.eligible_area_ha) patchField(f, { eligible_area_ha: v == null ? "" : String(v) }); }}
-                      />
-                    ) : f.eligible_area_ha != null ? `${f.eligible_area_ha} ha` : "—"}
+                  <td className="px-3 py-2" title="Ja for omdriftsjord, Nej for alle andre typer">
+                    {fieldSupportLabel(f.use_type)}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {tableEdit ? (
@@ -472,9 +467,7 @@ export function MarkerPage() {
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap" title="Sum af marker med en gemt tegning">
                   {fields.reduce((s, f) => s + (f.drawnHa ?? 0), 0).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ha
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">
-                  {fields.reduce((s, f) => s + (f.eligible_area_ha ?? 0), 0).toFixed(2)} ha
-                </td>
+                <td className="px-3 py-2"></td>
                 <td className="px-3 py-2"></td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   {fmtKr(fields.reduce((s, f) => {

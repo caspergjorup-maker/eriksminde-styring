@@ -6,7 +6,7 @@ import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { Feature } from "geojson";
-import { Check, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from "lucide-react";
+import { Check, Maximize, Minimize, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import {
   type UseType,
 } from "@/lib/map-fields";
 import { requestMatrikel } from "@/lib/matrikel-request";
+import { useMapFullscreen } from "@/hooks/use-map-fullscreen";
 
 // Bright colours so outlines stay readable on top of aerial photos.
 const USE_TYPE_COLORS: Record<UseType, string> = {
@@ -95,6 +96,7 @@ type DrawInternals = {
 };
 
 export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined }) {
+  const { fullscreen, buttonRef, toggle } = useMapFullscreen();
   const qc = useQueryClient();
   const saveGeometryFn = useServerFn(saveFieldGeometry);
   const createFieldFn = useServerFn(createField);
@@ -427,7 +429,11 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
       );
     });
 
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    resizeObserver.observe(mapEl.current);
+
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
       baseLayers.current = null;
@@ -596,8 +602,13 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
   const busy = !!session;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="min-w-0">
+    <div
+      data-testid="field-map-container"
+      className={fullscreen
+        ? "fixed inset-0 z-40 grid gap-4 overflow-y-auto bg-background p-3 lg:grid-cols-[minmax(0,1fr)_20rem]"
+        : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]"}
+    >
+      <div className={fullscreen ? "flex min-h-0 min-w-0 flex-col" : "min-w-0"}>
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex gap-1" role="group" aria-label="Visning">
             <Button
@@ -651,6 +662,10 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
             </label>
           )}
           <div className="flex-1" />
+          <Button ref={buttonRef} size="sm" variant="outline" onClick={toggle} aria-pressed={fullscreen}>
+            {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+            {fullscreen ? "Luk fuldskærm" : "Fuldskærm"}
+          </Button>
           <Button
             size="sm"
             disabled={busy || !model}
@@ -704,7 +719,7 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
           </form>
         )}
 
-        <div className="relative isolate h-[72vh] min-h-[420px] w-full overflow-hidden rounded-lg border border-border bg-muted">
+        <div className={`relative isolate w-full overflow-hidden rounded-lg border border-border bg-muted ${fullscreen ? "min-h-[50dvh] flex-1 lg:min-h-0" : "h-[72vh] min-h-[420px]"}`}>
           <div ref={mapEl} className="absolute inset-0" data-testid="field-map" />
 
           {isLoading && (
@@ -852,7 +867,7 @@ export function MatrikelMap({ drawFieldId }: { drawFieldId?: string | undefined 
         </div>
       </div>
 
-      <aside className="min-w-0 space-y-4" aria-label="Marker">
+      <aside className={`min-w-0 space-y-4 ${fullscreen ? "lg:overflow-y-auto" : ""}`} aria-label="Marker">
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {(Object.keys(USE_TYPE_LABELS) as UseType[]).map((key) => (
             <span key={key} className="flex items-center gap-1.5">

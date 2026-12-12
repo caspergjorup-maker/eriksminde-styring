@@ -8,6 +8,7 @@
 - Keep one root identity-change subscription and defer router/cache invalidation outside its callback so session updates stay current without re-entering the auth lock or refetching on sign-out.
 
 ## Cadastral data
+- Use `useMapFullscreen` for in-place map expansion to preserve drawings and allow portaled menus.
 - Load official parcel boundaries from Datafordeler Matriklen2 WFS as CRS84 GML, parsed with fast-xml-parser; DAWA jordstykker is retired and user-drawn geometry must never replace parcel boundaries.
 - Both parcel tables and the map use the shared bearer-authenticated request helper; the server verifies the caller and reads app metadata with the user's RLS-scoped client rather than admin access.
 - The field map (`matrikel-map.tsx`, model in `src/lib/map-fields.ts`) draws a field only from its own saved `fields.geometry`; undrawn fields are listed for drawing and a parcel outline is only an editable starting point, so a parcel shared by several fields never fakes their shapes.

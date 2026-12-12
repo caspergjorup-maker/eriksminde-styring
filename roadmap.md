@@ -5,6 +5,11 @@
 - [x] Flyt aftaleadministration fra jord, bygninger og jagt; opdater overblik, kort og MCP
 - [x] Tests og kontrol med en indlogget bruger på computer og mobil
 
+# Fuldskærm på kort
+
+- [x] Fuldskærm og Luk fuldskærm på markkort og bygningsplan; Escape lukker uden at nulstille kortet
+- [x] Afprøv begge kort på computer og telefonstørrelse
+
 # Claude: opret og ret aftaler
 
 - [x] To aftaleværktøjer med fælles validering og medlemsadgang

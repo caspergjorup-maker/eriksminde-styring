@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bolt, Droplet, Flame, Upload, Waves, Wifi, X } from "lucide-react";
+import { Bolt, Droplet, Flame, Maximize, Minimize, Upload, Waves, Wifi, X } from "lucide-react";
+import { useMapFullscreen } from "@/hooks/use-map-fullscreen";
 
 import { BuildingMapLegend } from "./building-map-legend";
 
@@ -94,6 +95,18 @@ export function BuildingMap({
   showPanel = true,
   onSelect,
 }: BuildingMapProps) {
+  const { fullscreen, buttonRef, toggle } = useMapFullscreen();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [expandedScale, setExpandedScale] = useState(scale);
+  useEffect(() => {
+    if (!fullscreen || !stageRef.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setExpandedScale(Math.max(0.1, Math.min(entry.contentRect.width / MAP_W, entry.contentRect.height / MAP_H)));
+    });
+    observer.observe(stageRef.current);
+    return () => observer.disconnect();
+  }, [fullscreen]);
+  const displayScale = fullscreen ? expandedScale : scale;
   const { data: buildings } = useSuspenseQuery(buildingsMapQuery);
   const { data: units } = useSuspenseQuery(buildingUnitsQuery);
   const { data: settings } = useSuspenseQuery(siteSettingsQuery);
@@ -156,7 +169,7 @@ export function BuildingMap({
   }
 
   return (
-    <div>
+    <div data-testid="building-map-container" className={fullscreen ? "fixed inset-0 z-40 flex flex-col overflow-y-auto bg-background p-3" : undefined}>
       <div className="flex items-center gap-2 mb-2">
         <Button
           type="button"
@@ -165,6 +178,10 @@ export function BuildingMap({
           onClick={() => setShowControls((s) => !s)}
         >
           <SlidersIcon className="h-4 w-4 mr-1.5" /> Kortindstillinger
+        </Button>
+        <Button ref={buttonRef} type="button" variant="outline" size="sm" onClick={toggle} aria-pressed={fullscreen}>
+          {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+          {fullscreen ? "Luk fuldskærm" : "Fuldskærm"}
         </Button>
       </div>
 
@@ -219,11 +236,14 @@ export function BuildingMap({
       )}
 
       <div
+        ref={stageRef}
+        className={fullscreen ? "flex min-h-[50dvh] flex-1 items-center justify-center" : undefined}
         style={{
-          width: MAP_W * scale,
-          height: MAP_H * scale,
+          width: fullscreen ? "100%" : MAP_W * scale,
+          height: fullscreen ? undefined : MAP_H * scale,
         }}
       >
+        <div style={{ width: MAP_W * displayScale, height: MAP_H * displayScale, flexShrink: 0 }}>
         <div
           style={{
             position: "relative",
@@ -231,7 +251,7 @@ export function BuildingMap({
             height: MAP_H,
             borderRadius: "var(--radius-lg)",
             overflow: "hidden",
-            transform: scale !== 1 ? `scale(${scale})` : undefined,
+            transform: displayScale !== 1 ? `scale(${displayScale})` : undefined,
             transformOrigin: "top left",
             boxShadow: "inset 0 0 0 1px oklch(0.85 0.012 165 / 0.5), 0 4px 20px oklch(0.55 0.02 160 / 0.08)",
           }}
@@ -307,6 +327,7 @@ export function BuildingMap({
               );
             })}
           </svg>
+        </div>
         </div>
       </div>
 

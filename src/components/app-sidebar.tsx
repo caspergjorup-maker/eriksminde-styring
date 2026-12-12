@@ -7,7 +7,9 @@ import {
   Crosshair,
   Layers,
   Trees,
-  BarChart3,
+  ClipboardList,
+  Landmark,
+  LineChart,
   FileText,
   Calculator,
   Users,
@@ -52,12 +54,12 @@ const sections: Section[] = [
   {
     title: "Økonomi",
     items: [
-      { label: "Årsresultat", to: "/oekonomi", icon: BarChart3 },
-      { label: "Fakturakladder", to: "/fakturakladder", icon: FileText },
       { label: "Budget", to: "/budget", icon: Calculator },
+      { label: "Faktisk", to: "/faktisk", icon: ClipboardList },
+      { label: "Prognose", to: "/prognose", icon: LineChart },
       { label: "Likviditet", to: "/likviditet", icon: Wallet },
-      { label: "Kontoudtog", to: "/kontoudtog", icon: Wallet },
-      { label: "Budget vs. bogført", to: "/bogfoert", icon: BarChart3 },
+      { label: "Kontoudtog", to: "/kontoudtog", icon: Landmark },
+      { label: "Fakturakladder", to: "/fakturakladder", icon: FileText },
     ],
   },
   {

@@ -1,3 +1,5 @@
+import { FinanceHeader, KpiCards, signTone } from "@/components/finance/finance-shell";
+import { parseFinanceSearch, pickYear } from "@/lib/finance-view";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -412,6 +414,7 @@ function MissingLinesBanner({ year }: { year: number }) {
 }
 
 export const Route = createFileRoute("/_authenticated/budget")({
+  validateSearch: parseFinanceSearch,
   head: () => ({
     meta: [
       { title: "Budget | Eriksminde" },
@@ -496,7 +499,13 @@ function BudgetPage() {
   const updateScenarioFn = useServerFn(updateScenario);
   const deleteYearFn = useServerFn(deleteBudgetYear);
 
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const { aar } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // Året ligger i adressen, så Faktisk, Prognose og Likviditet åbner på samme år.
+  const selectedYear = aar ?? null;
+  const setSelectedYear = (y: number | null) => {
+    void navigate({ to: ".", search: y === null ? {} : { aar: y } });
+  };
   const [monthlyView, setMonthlyView] = useState(true);
   const [copyOpen, setCopyOpen] = useState(false);
 
@@ -507,7 +516,7 @@ function BudgetPage() {
 
   const years = yearsQ.data ?? [];
   const thisYear = new Date().getFullYear();
-  const currentYear = selectedYear ?? (years.includes(thisYear) ? thisYear : (years[0] ?? null));
+  const currentYear = pickYear(years, selectedYear ?? undefined, thisYear);
 
   const bundleQ = useQuery({
     queryKey: ["budget-year", currentYear],
@@ -586,35 +595,20 @@ function BudgetPage() {
 
   return (
     <div className="px-6 py-6 w-full mx-auto space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold text-brand-900">Budget</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {years.length > 0 && (
-            <Select
-              value={currentYear !== null ? String(currentYear) : ""}
-              onValueChange={(v) => setSelectedYear(Number(v))}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Vælg år" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {canCopy && (
+      <FinanceHeader
+        path="/budget"
+        title="Budget"
+        description="Det planlagte år: indtægter, driftsudgifter og lån måned for måned."
+        year={currentYear}
+        years={years}
+        actions={
+          canCopy && (
             <Button size="sm" onClick={() => setCopyOpen(true)}>
               <Copy className="h-4 w-4 mr-1" /> Opret budget for {nextYear}
             </Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
       {years.length === 0 && !yearsQ.isLoading && (
         <div className="bg-card border border-border rounded-xl p-8 text-center">
@@ -637,17 +631,14 @@ function BudgetPage() {
             onDelete={() => deleteYearMut.mutate(scenario.year)}
           />
 
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border border-y border-border py-4">
-            <Kpi label="Indtægter / år" value={formatDKK(totalIncome)} tone="green" />
-            <Kpi label="Driftsudgifter / år" value={formatDKK(totalExpense)} tone="red" />
-            <Kpi label="Låneydelser / år" value={formatDKK(totalLoanPayments)} tone="red" />
-            <Kpi
-              label="Resultat / år"
-              value={formatDKK(result)}
-              tone={result >= 0 ? "green" : "red"}
-              emphasise
-            />
-          </div>
+          <KpiCards
+            items={[
+              { label: "Indtægter", value: formatDKK(totalIncome), tone: "good" },
+              { label: "Driftsudgifter", value: formatDKK(totalExpense), tone: "bad" },
+              { label: "Låneydelser", value: formatDKK(totalLoanPayments), tone: "bad" },
+              { label: "Resultat", value: formatDKK(result), tone: signTone(result), emphasise: true },
+            ]}
+          />
 
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-medium text-muted-foreground">
@@ -797,29 +788,6 @@ function BudgetPage() {
           onConfirm={(opts) => copyMut.mutate({ fromYear: currentYear, toYear: nextYear, ...opts })}
         />
       )}
-    </div>
-  );
-}
-
-function Kpi({
-  label,
-  value,
-  sub,
-  tone,
-  emphasise,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  tone: "green" | "red";
-  emphasise?: boolean;
-}) {
-  const color = tone === "green" ? "text-brand-700" : "text-destructive";
-  return (
-    <div className={`px-4 ${emphasise ? "bg-accent/40" : ""}`}>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`mt-1 text-xl font-semibold ${color}`}>{value}</div>
-      {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
     </div>
   );
 }

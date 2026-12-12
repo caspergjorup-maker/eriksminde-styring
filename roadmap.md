@@ -63,3 +63,10 @@
 - [x] Hurtigt fotoflow på mobilsiden: vælg bygning/maskine, tag foto, valgfri bemærkning, gem; "Senest brugt" som genvej
 - [x] Billederne vises under bygningen (kameraknap i listen) og i maskinens vindue (fanen Billeder), med tilføj og slet
 - [x] Tests og afprøvning af foto, gem, visning og sletning på telefon- og computerstørrelse
+
+# Klassisk økonomiopsætning
+
+- [x] Fire ens sider: Budget, Faktisk, Prognose og Likviditet med fælles faner, årsvælger, nøgletal og månedstabel
+- [x] Faktisk viser kontoudtog pr. kategori mod budget; Prognose blander faktiske måneder med budget for resten
+- [x] Årsresultat og Budget vs. bogført er lagt ind i de nye sider; de gamle adresser sender videre
+- [x] Tests af tallene og afprøvning af alle fire sider i appen

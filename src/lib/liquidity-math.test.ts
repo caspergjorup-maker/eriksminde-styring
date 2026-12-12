@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { BudgetLoan } from "../lib/budget.functions";
-import { loanMonthly, monthlyNet } from "../lib/budget-math";
+import type { BudgetLoan } from "./budget.functions";
+import { loanMonthly, monthlyNet } from "./budget-math";
 
 const loan: BudgetLoan = {
   id: "test",

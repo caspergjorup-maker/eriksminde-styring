@@ -1,0 +1,96 @@
+/// <reference types="bun" />
+import { describe, expect, it } from "bun:test";
+import type { BudgetLine, BudgetLoan } from "./budget.functions";
+import {
+  actualRows,
+  actualThrough,
+  compareRows,
+  budgetRows,
+  forecast,
+  liquidityYears,
+  pickYear,
+  sum,
+} from "./finance-view";
+
+const line = (kind: "income" | "expense", category: string, annual: number): BudgetLine => ({
+  id: category, scenario_id: "s", kind, category, label: category, annual_amount: annual,
+  monthly_override: null, source_note: null, sort_order: 0,
+});
+const loan: BudgetLoan = {
+  id: "l", scenario_id: "s", name: "Lån", principal: 0, interest_rate: 0, term_months: 0,
+  loan_type: "standing", start_date: null, notes: null, sort_order: 0, monthly_payment: 1000,
+};
+const txs = [
+  { booked_date: "2027-01-10", amount: 5000, kind: "income", category: "jagtleje" },
+  { booked_date: "2027-02-02", amount: -800, kind: "expense", category: "andet" },
+  { booked_date: "2027-02-03", amount: 100000, kind: "capital", category: "indskud" },
+  { booked_date: "2027-03-09", amount: -100, kind: "expense", category: "andet" },
+];
+
+describe("faktisk", () => {
+  it("lægger bankposter i deres måned og holder kapital ude af indtægter og udgifter", () => {
+    const a = actualRows(2027, txs);
+    expect(a.income[0]?.values[0]).toBe(5000);
+    expect(a.expenses[0]?.values[1]).toBe(800);
+    expect(sum(a.capital[0]?.values ?? [])).toBe(100000);
+    expect(a.income.some((r) => r.key === "indskud")).toBe(false);
+  });
+  it("afvigelsen er positiv, når det går bedre end budgettet", () => {
+    const b = budgetRows(2027, [line("income", "jagtleje", 4000), line("expense", "andet", 1000)], []);
+    const a = actualRows(2027, txs);
+    expect(compareRows(a.income, b.income, 1)[0]?.diff).toBeCloseTo(1000);
+    expect(compareRows(a.expenses, b.expenses, -1)[0]?.diff).toBeCloseTo(100);
+  });
+});
+
+describe("prognose", () => {
+  it("regner en måned som faktisk, først når der er en bankpost efter månedens udløb", () => {
+    expect(actualThrough(2027, txs)).toBe(2);
+    expect(actualThrough(2026, txs)).toBe(12);
+    expect(actualThrough(2028, txs)).toBe(0);
+  });
+  it("bruger faktiske tal i de dækkede måneder og budget i resten", () => {
+    const f = forecast(2027, [line("income", "jagtleje", 12000), line("expense", "andet", 2400)], [loan], txs);
+    expect(f.through).toBe(2);
+    // Jan faktisk: 5000 ind, 0 ud. Feb faktisk: 0 ind, 800 ud. Mar-dec budget: 1000 − 200 − 1000 lån.
+    expect(f.result[0]).toBe(5000);
+    expect(f.result[1]).toBe(-800);
+    expect(f.result[2]).toBeCloseTo(-200);
+    expect(sum(f.result)).toBeCloseTo(5000 - 800 + 10 * -200);
+    expect(sum(f.budgetResult)).toBeCloseTo(12000 - 2400 - 12000);
+    expect(f.actualToDate).toBe(4200);
+  });
+});
+
+describe("likviditet", () => {
+  it("starter i oktober 2026 og fører slutsaldoen videre til næste år", () => {
+    const capital = [
+      { booked_date: "2026-03-01", amount: 999, kind: "capital", category: "indskud" },
+      { booked_date: "2026-10-20", amount: 100000, kind: "capital", category: "indskud" },
+    ];
+    const [y26, y27] = liquidityYears(
+      [
+        { year: 2027, lines: [line("income", "leje", 12000)], loans: [] },
+        { year: 2026, lines: [], loans: [loan] },
+      ],
+      capital,
+      500,
+    );
+    expect(y26?.opening).toBe(500);
+    expect(y26?.closing[8]).toBeNull();
+    expect(y26?.closing[9]).toBe(100500);
+    // Lån tæller kun november og december i 2026.
+    expect(y26?.end).toBe(98500);
+    expect(y27?.opening).toBe(98500);
+    expect(y27?.closing[11]).toBeCloseTo(110500);
+  });
+});
+
+describe("valgt år", () => {
+  it("følger adressen, ellers indeværende år, ellers første budgetår", () => {
+    expect(pickYear([2026, 2027], 2027, 2026)).toBe(2027);
+    expect(pickYear([2026, 2027], 2031, 2026)).toBe(2026);
+    expect(pickYear([2028, 2027], undefined, 2026)).toBe(2027);
+    expect(pickYear([], undefined, 2026)).toBeNull();
+  });
+});

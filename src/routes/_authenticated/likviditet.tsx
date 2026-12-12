@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Area,
@@ -13,21 +13,17 @@ import {
   YAxis,
 } from "recharts";
 
-import { getBudgetByYear, listBudgetYears } from "@/lib/budget.functions";
+import { FinanceHeader, KpiCards, signTone } from "@/components/finance/finance-shell";
+import { MonthTable, type MonthTableBlock } from "@/components/finance/month-table";
+import { OpeningBalance } from "@/components/finance/opening-balance";
+import { useFinanceData } from "@/components/finance/use-finance-data";
+import { MONTHS } from "@/lib/budget-math";
 import { getDineroBank } from "@/lib/dinero.functions";
-import { BudgetLiquidity, OpeningBalance } from "@/components/budget-liquidity";
-import { MONTHS as LIQ_MONTHS, capitalByMonth, monthlyNet } from "@/lib/budget-math";
-import { listBankTransactions } from "@/lib/bank.functions";
+import { liquidityFirstMonth, liquidityYears, parseFinanceSearch, sum } from "@/lib/finance-view";
 import { formatDKK } from "@/lib/format";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/likviditet")({
+  validateSearch: parseFinanceSearch,
   head: () => ({
     meta: [
       { title: "Likviditet — Eriksminde" },
@@ -45,173 +41,131 @@ export const Route = createFileRoute("/_authenticated/likviditet")({
 });
 
 function LiquidityPage() {
-  const listYears = useServerFn(listBudgetYears);
-  const getBudget = useServerFn(getBudgetByYear);
-  const yearsQ = useQuery({ queryKey: ["budget-years"], queryFn: () => listYears() });
-  const years = [...(yearsQ.data ?? [])].sort((a, b) => a - b);
-
-  const bundles = useQueries({
-    queries: years.map((y) => ({
-      queryKey: ["budget", y],
-      queryFn: () => getBudget({ data: { year: y } }),
-    })),
-  });
-
-  const listBank = useServerFn(listBankTransactions);
-  const bankQ = useQuery({ queryKey: ["bank-transactions"], queryFn: () => listBank() });
-  const bankTxs = bankQ.data ?? [];
-
+  const { aar } = Route.useSearch();
+  const d = useFinanceData(aar);
+  const year = d.year;
   const [opening, setOpening] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
 
-  // Akkumuleret likviditet på tværs af alle år; hvert år starter med forrige års slutsaldo.
-  const points: { label: string; saldo: number }[] = [];
-  const yearOpening: Record<number, number> = {};
-  let run = opening;
-  years.forEach((y, i) => {
-    const b = bundles[i]?.data;
-    yearOpening[y] = run;
-    if (!b) return;
-    // Kurven starter i oktober 2026 (overtagelsen) — ingen punkter før.
-    const from = y === 2026 ? 9 : 0;
-    monthlyNet(y, b.lines, b.loans, capitalByMonth(y, bankTxs)).forEach((n, m) => {
-      if (m < from) return;
-      run += n;
-      points.push({ label: `${LIQ_MONTHS[m]} ${String(y).slice(2)}`, saldo: Math.round(run) });
-    });
-  });
+  const getBank = useServerFn(getDineroBank);
+  const dinero = useQuery({ queryKey: ["dinero-bank"], queryFn: () => getBank(), staleTime: 5 * 60_000, retry: false });
 
-  const current = selected ?? years[years.length - 1] ?? null;
-  const curIdx = current !== null ? years.indexOf(current) : -1;
-  const curBundle = curIdx >= 0 ? bundles[curIdx]?.data : null;
-  const lowest = points.length ? Math.min(...points.map((p) => p.saldo)) : 0;
+  // Én løbende saldo for både kurven og årets tabel.
+  const all = liquidityYears(d.budgets, d.txs, opening);
+  const cur = all.find((y) => y.year === year) ?? null;
+  const points = all.flatMap((y) =>
+    y.closing.flatMap((saldo, m) =>
+      saldo === null ? [] : [{ label: `${MONTHS[m]} ${String(y.year).slice(2)}`, saldo: Math.round(saldo) }],
+    ),
+  );
+  const firstYear = all[0]?.year;
+  const startLabel =
+    firstYear === undefined ? "" : `${liquidityFirstMonth(firstYear) === 0 ? "1. jan" : "1. okt"} ${firstYear}`;
+
+  const blocks: MonthTableBlock[] = cur
+    ? [
+        {
+          key: "opening",
+          label: "Saldo primo",
+          values: cur.closing.map((_, m) =>
+            m < cur.first ? null : m === cur.first ? cur.opening : (cur.closing[m - 1] ?? null),
+          ),
+          noTotal: true,
+        },
+        { key: "income", title: "Indtægter", rows: cur.income },
+        { key: "expenses", title: "Driftsudgifter", rows: cur.expenses },
+        { key: "loans", title: "Låneydelser", rows: cur.loans, note: "Ingen lån" },
+        { key: "capital", label: "Kapital & etablering", values: cur.capital, signed: true },
+        { key: "net", label: "Netto", values: cur.net, signed: true },
+        { key: "closing", label: "Saldo ultimo", values: cur.closing, result: true, noTotal: true },
+      ]
+    : [];
+  const dineroTotal = dinero.data ? sum(dinero.data.accounts.map((a) => a.balance)) : null;
 
   return (
     <div className="px-6 py-6 w-full mx-auto space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--brand-900)]">Likviditet</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Penge ind og ud — baseret på budgetterne
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">
-            Startbeløb {years[0] ? (years[0] === 2026 ? "1. okt" : "1. jan") + " " + years[0] : ""}:
-          </span>
-          <OpeningBalance value={opening} onCommit={setOpening} />
-        </div>
-      </div>
-
-      <DineroBankCard />
-
-      <div className="bg-card border border-border rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-semibold text-[var(--brand-900)]">
-            Likviditet over tid — alle budgetår
-          </h2>
-          {points.length > 0 && (
-            <span className={`text-sm ${lowest < 0 ? "text-red-700" : "text-muted-foreground"}`}>
-              Laveste punkt: {formatDKK(lowest)}
-            </span>
-          )}
-        </div>
-        {years.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-10 text-center">
-            Der er endnu ingen budgetter.
-          </p>
-        ) : (
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={points} margin={{ top: 10, right: 20, left: 20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-                <YAxis
-                  tick={{ fontSize: 11 }}
-                  tickFormatter={(v) => `${Math.round(v / 1000)}k`}
-                  width={60}
-                />
-                <Tooltip formatter={(v: number) => formatDKK(v)} />
-                <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="4 4" />
-                <Area
-                  type="monotone"
-                  dataKey="saldo"
-                  name="Likviditet"
-                  stroke="var(--brand-500)"
-                  fill="var(--brand-500)"
-                  fillOpacity={0.2}
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {years.length > 0 && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Detaljer for år:</span>
-          <Select
-            value={current !== null ? String(current) : ""}
-            onValueChange={(v) => setSelected(Number(v))}
-          >
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {years.map((y) => (
-                <SelectItem key={y} value={String(y)}>
-                  {y}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      {current !== null && curBundle && (
-        <BudgetLiquidity
-          key={current}
-          year={current}
-          incomes={curBundle.lines.filter((l) => l.kind === "income")}
-          expenses={curBundle.lines.filter((l) => l.kind === "expense")}
-          loans={curBundle.loans}
-          capital={capitalByMonth(current, bankTxs)}
-          opening={yearOpening[current] ?? 0}
-          onOpeningChange={curIdx === 0 ? setOpening : () => {}}
-        />
-      )}
-    </div>
-  );
-}
-
-function DineroBankCard() {
-  const fn = useServerFn(getDineroBank);
-  const q = useQuery({ queryKey: ["dinero-bank"], queryFn: () => fn(), staleTime: 5 * 60_000 });
-  return (
-    <div className="bg-card border border-border rounded-xl p-4">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="font-semibold text-[var(--brand-900)]">Saldo i Dinero</h2>
-        {q.data && (
-          <span className="text-xs text-muted-foreground">
-            {q.data.orgName} · bogført pr. {q.data.asOf}
-          </span>
-        )}
-      </div>
-      {q.isLoading && <p className="text-sm text-muted-foreground">Henter fra Dinero…</p>}
-      {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
-      {q.data && (
-        <div className="flex flex-wrap gap-8">
-          {q.data.accounts.map((a) => (
-            <div key={a.number}>
-              <div className="text-xs text-muted-foreground">{a.name}</div>
-              <div
-                className={`text-xl font-semibold tabular-nums ${a.balance < 0 ? "text-destructive" : ""}`}
-              >
-                {formatDKK(a.balance)}
-              </div>
+      <FinanceHeader
+        path="/likviditet"
+        title="Likviditet"
+        description="Penge ind og ud og saldoen måned for måned — ud fra budgettet plus kapitalposter fra kontoudtog."
+        year={year}
+        years={d.years}
+        actions={
+          firstYear !== undefined && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Startbeløb {startLabel}:</span>
+              <OpeningBalance value={opening} onCommit={setOpening} />
             </div>
-          ))}
+          )
+        }
+      />
+      {d.error && <p className="text-sm text-destructive">{d.error}</p>}
+      {d.loading && <p className="text-sm text-muted-foreground">Henter tal…</p>}
+      {cur && year !== null && !d.loading && (
+        <>
+          <KpiCards
+            items={[
+              { label: "Saldo primo", value: formatDKK(cur.opening), tone: signTone(cur.opening) === "bad" ? "bad" : "neutral" },
+              { label: "Laveste punkt", value: formatDKK(cur.lowest), tone: cur.lowest < 0 ? "bad" : "neutral" },
+              { label: "Saldo ultimo", value: formatDKK(cur.end), tone: cur.end < 0 ? "bad" : "good", emphasise: true },
+              {
+                label: "Saldo i Dinero",
+                value: dineroTotal === null ? "—" : formatDKK(dineroTotal),
+                hint: dinero.data
+                  ? `Bogført pr. ${dinero.data.asOf}`
+                  : dinero.isLoading
+                    ? "Henter fra Dinero…"
+                    : "Kunne ikke hentes fra Dinero",
+              },
+            ]}
+          />
+
+          {cur.lowest < 0 && (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              Likviditeten går i minus i {year} (laveste punkt {formatDKK(cur.lowest)}). Overvej at flytte udgifter eller
+              aftale kredit.
+            </div>
+          )}
+
+          <div className="bg-card border border-border rounded-xl p-4">
+            <h2 className="font-semibold text-[var(--brand-900)] mb-2">Saldo over tid — alle budgetår</h2>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={points} margin={{ top: 10, right: 20, left: 20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={60} />
+                  <Tooltip formatter={(v: number) => formatDKK(v)} />
+                  <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="4 4" />
+                  <Area
+                    type="monotone"
+                    dataKey="saldo"
+                    name="Saldo"
+                    stroke="var(--brand-500)"
+                    fill="var(--brand-500)"
+                    fillOpacity={0.2}
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <h2 className="text-sm font-medium text-muted-foreground">Likviditet {year} · Beløb i kr.</h2>
+          <MonthTable ariaLabel={`Likviditet ${year}`} firstColumn="Post" blocks={blocks} />
+          {cur.first > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {year} starter ved overtagelsen i {MONTHS[cur.first]?.toLowerCase()}; månederne før tæller ikke med.
+            </p>
+          )}
+        </>
+      )}
+      {year === null && !d.loading && (
+        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
+          Der er ingen budgetter endnu. Opret det første på{" "}
+          <Link to="/budget" className="underline">
+            Budget
+          </Link>
+          .
         </div>
       )}
     </div>

@@ -1,0 +1,197 @@
+import type { BudgetLine, BudgetLoan } from "./budget.functions";
+import { MONTHS, capitalByMonth, lineMonthly, loanMonthly } from "./budget-math";
+
+/** Fælles talgrundlag for Budget, Faktisk, Prognose og Likviditet, så de fire sider altid regner ens. */
+
+export type FinanceTx = {
+  booked_date: string;
+  amount: number;
+  kind: string | null;
+  category: string | null;
+};
+export type MonthRow = { key: string; label: string; values: number[] };
+export type YearBudget = { year: number; lines: BudgetLine[]; loans: BudgetLoan[] };
+
+export const LOAN_CATEGORY = "låneydelser";
+
+export const zeros = (): number[] => MONTHS.map(() => 0);
+export const sum = (xs: readonly (number | null)[]): number =>
+  xs.reduce<number>((s, x) => s + (x ?? 0), 0);
+export const sumRows = (rows: readonly { values: readonly (number | null)[] }[]): number[] =>
+  MONTHS.map((_, m) => rows.reduce((s, r) => s + (r.values[m] ?? 0), 0));
+export const categoryLabel = (c: string): string => c.charAt(0).toUpperCase() + c.slice(1);
+
+function byCategory(entries: [category: string, month: number, amount: number][]): MonthRow[] {
+  const map = new Map<string, number[]>();
+  for (const [category, month, amount] of entries) {
+    const values = map.get(category) ?? zeros();
+    values[month] = (values[month] ?? 0) + amount;
+    map.set(category, values);
+  }
+  return [...map.entries()]
+    .map(([key, values]) => ({ key, label: categoryLabel(key), values }))
+    .sort((a, b) => a.label.localeCompare(b.label, "da"));
+}
+
+/** Budgettet pr. kategori og måned; lån står for sig med én række pr. lån. */
+export function budgetRows(year: number, lines: BudgetLine[], loans: BudgetLoan[]) {
+  const rows = (kind: "income" | "expense") =>
+    byCategory(
+      lines
+        .filter((l) => (kind === "income" ? l.kind === "income" : l.kind !== "income"))
+        .flatMap((l) =>
+          MONTHS.map((_, m): [string, number, number] => [l.category || "andet", m, lineMonthly(l, m)]),
+        ),
+    );
+  return {
+    income: rows("income"),
+    expenses: rows("expense"),
+    loans: loans.map((lo) => ({
+      key: lo.id,
+      label: lo.name,
+      values: MONTHS.map((_, m) => loanMonthly(lo, year, m)),
+    })),
+  };
+}
+
+/** Faktiske bankposter pr. kategori og måned. Udgifter er positive tal; kapital står for sig og tæller ikke i resultatet. */
+export function actualRows(year: number, txs: FinanceTx[]) {
+  const pick = (kind: string, sign: 1 | -1) =>
+    byCategory(
+      txs
+        .filter((t) => t.kind === kind && t.booked_date.startsWith(`${year}-`))
+        .map((t): [string, number, number] => [
+          t.category || "andet",
+          Number(t.booked_date.slice(5, 7)) - 1,
+          sign * t.amount,
+        ])
+        .filter(([, m]) => m >= 0 && m < 12),
+    );
+  return { income: pick("income", 1), expenses: pick("expense", -1), capital: pick("capital", 1) };
+}
+
+/** Antal måneder i året, som kontoudtogene dækker helt: en måned tæller først, når der findes en bankpost efter månedens sidste dag. */
+export function actualThrough(year: number, txs: FinanceTx[]): number {
+  const latest = txs.reduce((max, t) => (t.booked_date > max ? t.booked_date : max), "");
+  let n = 0;
+  for (let m = 0; m < 12; m++) {
+    const end = new Date(Date.UTC(year, m + 1, 0)).toISOString().slice(0, 10);
+    if (end < latest) n++;
+    else break;
+  }
+  return n;
+}
+
+export type ComparedRow = MonthRow & { budget: number; diff: number };
+
+/** Faktiske rækker sat over for årets budget pr. kategori. Afvigelsen er positiv, når det går bedre end budgettet. */
+export function compareRows(actual: MonthRow[], budget: MonthRow[], better: 1 | -1): ComparedRow[] {
+  const keys = [...new Set([...budget.map((r) => r.key), ...actual.map((r) => r.key)])];
+  return keys
+    .map((key) => {
+      const a = actual.find((r) => r.key === key);
+      const b = budget.find((r) => r.key === key);
+      const budgetTotal = sum(b?.values ?? []);
+      return {
+        key,
+        label: a?.label ?? b?.label ?? categoryLabel(key),
+        values: a?.values ?? zeros(),
+        budget: budgetTotal,
+        diff: better * (sum(a?.values ?? []) - budgetTotal),
+      };
+    })
+    .sort((x, y) => x.label.localeCompare(y.label, "da"));
+}
+
+/** Årets budgetudgifter som kategorier, med låneydelserne samlet i én række. */
+export function budgetExpenseRows(year: number, lines: BudgetLine[], loans: BudgetLoan[]): MonthRow[] {
+  const b = budgetRows(year, lines, loans);
+  const loanValues = sumRows(b.loans);
+  return sum(loanValues) === 0
+    ? b.expenses
+    : [...b.expenses, { key: LOAN_CATEGORY, label: categoryLabel(LOAN_CATEGORY), values: loanValues }];
+}
+
+/** Prognose: faktiske tal for de måneder kontoudtogene dækker, budget for resten af året. */
+export function forecast(year: number, lines: BudgetLine[], loans: BudgetLoan[], txs: FinanceTx[]) {
+  const through = actualThrough(year, txs);
+  const b = budgetRows(year, lines, loans);
+  const a = actualRows(year, txs);
+  const budgetExpenses = budgetExpenseRows(year, lines, loans);
+  const mix = (budget: MonthRow[], actual: MonthRow[]): MonthRow[] =>
+    compareRows(actual, budget, 1).map(({ key, label }) => {
+      const av = actual.find((r) => r.key === key)?.values ?? zeros();
+      const bv = budget.find((r) => r.key === key)?.values ?? zeros();
+      return { key, label, values: MONTHS.map((_, m) => (m < through ? (av[m] ?? 0) : (bv[m] ?? 0))) };
+    });
+  const income = mix(b.income, a.income);
+  const expenses = mix(budgetExpenses, a.expenses);
+  const incomeTotal = sumRows(income);
+  const expenseTotal = sumRows(expenses);
+  const result = MONTHS.map((_, m) => (incomeTotal[m] ?? 0) - (expenseTotal[m] ?? 0));
+  const budgetIncome = sumRows(b.income);
+  const budgetExpense = sumRows(budgetExpenses);
+  const budgetResult = MONTHS.map((_, m) => (budgetIncome[m] ?? 0) - (budgetExpense[m] ?? 0));
+  return {
+    through,
+    income,
+    expenses,
+    result,
+    budgetResult,
+    diff: MONTHS.map((_, m) => (result[m] ?? 0) - (budgetResult[m] ?? 0)),
+    actualToDate: sum(result.slice(0, through)),
+  };
+}
+
+/** Første måned med i likviditeten: overtagelsen i oktober 2026, ellers januar. */
+export const liquidityFirstMonth = (year: number): number => (year === 2026 ? 9 : 0);
+
+/** Likviditet år for år med én løbende saldo: hvert år åbner med forrige års slutsaldo, og måneder før overtagelsen tæller ikke. */
+export function liquidityYears(budgets: YearBudget[], txs: FinanceTx[], opening: number) {
+  let run = opening;
+  return [...budgets]
+    .sort((a, b) => a.year - b.year)
+    .map(({ year, lines, loans }) => {
+      const first = liquidityFirstMonth(year);
+      const mask = (rows: MonthRow[]): MonthRow[] =>
+        rows.map((r) => ({ ...r, values: r.values.map((v, m) => (m < first ? 0 : v)) }));
+      const b = budgetRows(year, lines, loans);
+      const income = mask(b.income);
+      const expenses = mask(b.expenses);
+      const loanRows = mask(b.loans);
+      const capital = capitalByMonth(year, txs).map((v, m) => (m < first ? 0 : v));
+      const inc = sumRows(income);
+      const exp = sumRows(expenses);
+      const lo = sumRows(loanRows);
+      const net = MONTHS.map((_, m) => (inc[m] ?? 0) - (exp[m] ?? 0) - (lo[m] ?? 0) + (capital[m] ?? 0));
+      const yearOpening = run;
+      const closing = net.map((n, m) => (m < first ? null : (run += n)));
+      const balances = closing.filter((v): v is number => v !== null);
+      return {
+        year,
+        first,
+        opening: yearOpening,
+        income,
+        expenses,
+        loans: loanRows,
+        capital,
+        net: net.map((n, m) => (m < first ? null : n)),
+        closing,
+        lowest: balances.length ? Math.min(...balances) : yearOpening,
+        end: run,
+      };
+    });
+}
+
+/** Årstallet fra adressen (?aar=2027), så de fire økonomisider bliver på samme år. */
+export function parseFinanceSearch(search: Record<string, unknown>): { aar?: number } {
+  const n = Number(search["aar"]);
+  return Number.isInteger(n) && n > 1900 && n < 3000 ? { aar: n } : {};
+}
+
+/** Valgt år: det fra adressen, ellers indeværende år, ellers det første budgetår. */
+export function pickYear(years: number[], aar: number | undefined, thisYear: number): number | null {
+  if (aar !== undefined && years.includes(aar)) return aar;
+  if (years.includes(thisYear)) return thisYear;
+  return [...years].sort((a, b) => a - b)[0] ?? null;
+}

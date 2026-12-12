@@ -19,6 +19,7 @@ import { Route as AuthenticatedBogfoertRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedBudgetRouteImport } from './routes/_authenticated/budget'
 import { Route as AuthenticatedBygningerRouteImport } from './routes/_authenticated/bygninger'
 import { Route as AuthenticatedDokumenterRouteImport } from './routes/_authenticated/dokumenter'
+import { Route as AuthenticatedFaktiskRouteImport } from './routes/_authenticated/faktisk'
 import { Route as AuthenticatedFakturakladderRouteImport } from './routes/_authenticated/fakturakladder'
 import { Route as AuthenticatedHalmRouteImport } from './routes/_authenticated/halm'
 import { Route as AuthenticatedJagtlejeRouteImport } from './routes/_authenticated/jagtleje'
@@ -32,6 +33,7 @@ import { Route as AuthenticatedMobilRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedOekonomiRouteImport } from './routes/_authenticated/oekonomi'
 import { Route as AuthenticatedOpgaverRouteImport } from './routes/_authenticated/opgaver'
 import { Route as AuthenticatedOverblikRouteImport } from './routes/_authenticated/overblik'
+import { Route as AuthenticatedPrognoseRouteImport } from './routes/_authenticated/prognose'
 import { Route as AuthenticatedSkovRouteImport } from './routes/_authenticated/skov'
 import { Route as AuthenticatedVedligeholdRouteImport } from './routes/_authenticated/vedligehold'
 import { Route as AuthenticatedVidensbankRouteImport } from './routes/_authenticated/vidensbank'
@@ -87,6 +89,11 @@ const AuthenticatedBygningerRoute = AuthenticatedBygningerRouteImport.update({
 const AuthenticatedDokumenterRoute = AuthenticatedDokumenterRouteImport.update({
   id: '/dokumenter',
   path: '/dokumenter',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFaktiskRoute = AuthenticatedFaktiskRouteImport.update({
+  id: '/faktisk',
+  path: '/faktisk',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedFakturakladderRoute =
@@ -157,6 +164,11 @@ const AuthenticatedOverblikRoute = AuthenticatedOverblikRouteImport.update({
   path: '/overblik',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPrognoseRoute = AuthenticatedPrognoseRouteImport.update({
+  id: '/prognose',
+  path: '/prognose',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSkovRoute = AuthenticatedSkovRouteImport.update({
   id: '/skov',
   path: '/skov',
@@ -199,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
+  '/faktisk': typeof AuthenticatedFaktiskRoute
   '/fakturakladder': typeof AuthenticatedFakturakladderRoute
   '/halm': typeof AuthenticatedHalmRoute
   '/jagtleje': typeof AuthenticatedJagtlejeRoute
@@ -212,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/oekonomi': typeof AuthenticatedOekonomiRoute
   '/opgaver': typeof AuthenticatedOpgaverRoute
   '/overblik': typeof AuthenticatedOverblikRoute
+  '/prognose': typeof AuthenticatedPrognoseRoute
   '/skov': typeof AuthenticatedSkovRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
@@ -229,6 +243,7 @@ export interface FileRoutesByTo {
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
+  '/faktisk': typeof AuthenticatedFaktiskRoute
   '/fakturakladder': typeof AuthenticatedFakturakladderRoute
   '/halm': typeof AuthenticatedHalmRoute
   '/jagtleje': typeof AuthenticatedJagtlejeRoute
@@ -242,6 +257,7 @@ export interface FileRoutesByTo {
   '/oekonomi': typeof AuthenticatedOekonomiRoute
   '/opgaver': typeof AuthenticatedOpgaverRoute
   '/overblik': typeof AuthenticatedOverblikRoute
+  '/prognose': typeof AuthenticatedPrognoseRoute
   '/skov': typeof AuthenticatedSkovRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
@@ -261,6 +277,7 @@ export interface FileRoutesById {
   '/_authenticated/budget': typeof AuthenticatedBudgetRoute
   '/_authenticated/bygninger': typeof AuthenticatedBygningerRoute
   '/_authenticated/dokumenter': typeof AuthenticatedDokumenterRoute
+  '/_authenticated/faktisk': typeof AuthenticatedFaktiskRoute
   '/_authenticated/fakturakladder': typeof AuthenticatedFakturakladderRoute
   '/_authenticated/halm': typeof AuthenticatedHalmRoute
   '/_authenticated/jagtleje': typeof AuthenticatedJagtlejeRoute
@@ -274,6 +291,7 @@ export interface FileRoutesById {
   '/_authenticated/oekonomi': typeof AuthenticatedOekonomiRoute
   '/_authenticated/opgaver': typeof AuthenticatedOpgaverRoute
   '/_authenticated/overblik': typeof AuthenticatedOverblikRoute
+  '/_authenticated/prognose': typeof AuthenticatedPrognoseRoute
   '/_authenticated/skov': typeof AuthenticatedSkovRoute
   '/_authenticated/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/_authenticated/vidensbank': typeof AuthenticatedVidensbankRoute
@@ -293,6 +311,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/bygninger'
     | '/dokumenter'
+    | '/faktisk'
     | '/fakturakladder'
     | '/halm'
     | '/jagtleje'
@@ -306,6 +325,7 @@ export interface FileRouteTypes {
     | '/oekonomi'
     | '/opgaver'
     | '/overblik'
+    | '/prognose'
     | '/skov'
     | '/vedligehold'
     | '/vidensbank'
@@ -323,6 +343,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/bygninger'
     | '/dokumenter'
+    | '/faktisk'
     | '/fakturakladder'
     | '/halm'
     | '/jagtleje'
@@ -336,6 +357,7 @@ export interface FileRouteTypes {
     | '/oekonomi'
     | '/opgaver'
     | '/overblik'
+    | '/prognose'
     | '/skov'
     | '/vedligehold'
     | '/vidensbank'
@@ -354,6 +376,7 @@ export interface FileRouteTypes {
     | '/_authenticated/budget'
     | '/_authenticated/bygninger'
     | '/_authenticated/dokumenter'
+    | '/_authenticated/faktisk'
     | '/_authenticated/fakturakladder'
     | '/_authenticated/halm'
     | '/_authenticated/jagtleje'
@@ -367,6 +390,7 @@ export interface FileRouteTypes {
     | '/_authenticated/oekonomi'
     | '/_authenticated/opgaver'
     | '/_authenticated/overblik'
+    | '/_authenticated/prognose'
     | '/_authenticated/skov'
     | '/_authenticated/vedligehold'
     | '/_authenticated/vidensbank'
@@ -456,6 +480,13 @@ declare module '@tanstack/react-router' {
       path: '/dokumenter'
       fullPath: '/dokumenter'
       preLoaderRoute: typeof AuthenticatedDokumenterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/faktisk': {
+      id: '/_authenticated/faktisk'
+      path: '/faktisk'
+      fullPath: '/faktisk'
+      preLoaderRoute: typeof AuthenticatedFaktiskRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/fakturakladder': {
@@ -549,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOverblikRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/prognose': {
+      id: '/_authenticated/prognose'
+      path: '/prognose'
+      fullPath: '/prognose'
+      preLoaderRoute: typeof AuthenticatedPrognoseRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/skov': {
       id: '/_authenticated/skov'
       path: '/skov'
@@ -600,6 +638,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBudgetRoute: typeof AuthenticatedBudgetRoute
   AuthenticatedBygningerRoute: typeof AuthenticatedBygningerRoute
   AuthenticatedDokumenterRoute: typeof AuthenticatedDokumenterRoute
+  AuthenticatedFaktiskRoute: typeof AuthenticatedFaktiskRoute
   AuthenticatedFakturakladderRoute: typeof AuthenticatedFakturakladderRoute
   AuthenticatedHalmRoute: typeof AuthenticatedHalmRoute
   AuthenticatedJagtlejeRoute: typeof AuthenticatedJagtlejeRoute
@@ -613,6 +652,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOekonomiRoute: typeof AuthenticatedOekonomiRoute
   AuthenticatedOpgaverRoute: typeof AuthenticatedOpgaverRoute
   AuthenticatedOverblikRoute: typeof AuthenticatedOverblikRoute
+  AuthenticatedPrognoseRoute: typeof AuthenticatedPrognoseRoute
   AuthenticatedSkovRoute: typeof AuthenticatedSkovRoute
   AuthenticatedVedligeholdRoute: typeof AuthenticatedVedligeholdRoute
   AuthenticatedVidensbankRoute: typeof AuthenticatedVidensbankRoute
@@ -624,6 +664,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBudgetRoute: AuthenticatedBudgetRoute,
   AuthenticatedBygningerRoute: AuthenticatedBygningerRoute,
   AuthenticatedDokumenterRoute: AuthenticatedDokumenterRoute,
+  AuthenticatedFaktiskRoute: AuthenticatedFaktiskRoute,
   AuthenticatedFakturakladderRoute: AuthenticatedFakturakladderRoute,
   AuthenticatedHalmRoute: AuthenticatedHalmRoute,
   AuthenticatedJagtlejeRoute: AuthenticatedJagtlejeRoute,
@@ -637,6 +678,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOekonomiRoute: AuthenticatedOekonomiRoute,
   AuthenticatedOpgaverRoute: AuthenticatedOpgaverRoute,
   AuthenticatedOverblikRoute: AuthenticatedOverblikRoute,
+  AuthenticatedPrognoseRoute: AuthenticatedPrognoseRoute,
   AuthenticatedSkovRoute: AuthenticatedSkovRoute,
   AuthenticatedVedligeholdRoute: AuthenticatedVedligeholdRoute,
   AuthenticatedVidensbankRoute: AuthenticatedVidensbankRoute,

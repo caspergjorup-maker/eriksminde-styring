@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { asShape } from "@/lib/map-fields";
+import { asShape, buildMapModel } from "@/lib/map-fields";
 import { requestMatrikel } from "@/lib/matrikel-request";
 
 
@@ -74,6 +74,8 @@ export type FieldRow = {
   non_eligible_area_ha: number | null;
   /** True when the field has its own drawing on the map. */
   hasDrawing: boolean;
+  /** Area of this field's own saved drawing; never a parcel fallback. */
+  drawnHa: number | null;
 };
 
 
@@ -109,6 +111,7 @@ type AllFieldRow = {
 
 async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: MatrikelRow[] }> {
   const gj = (await requestMatrikel()) as { features: Feature[]; allFields?: AllFieldRow[] };
+  const drawnAreas = new Map(buildMapModel(gj).fields.map((f) => [f.id, f.drawnHa]));
 
   const byField = new Map<string, Feature[]>();
   const matrikelByKey = new Map<string, MatrikelRow>();
@@ -194,6 +197,7 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       eligible_area_ha: fieldMeta.eligible_area_ha ?? null,
       non_eligible_area_ha: fieldMeta.non_eligible_area_ha ?? null,
       hasDrawing: asShape(fieldMeta.geometry) !== null,
+      drawnHa: drawnAreas.get(fieldId) ?? null,
     });
   });
 
@@ -220,6 +224,7 @@ async function fetchMatrikel(): Promise<{ fields: FieldRow[]; matrikler: Matrike
       eligible_area_ha: af.eligible_area_ha,
       non_eligible_area_ha: af.non_eligible_area_ha,
       hasDrawing: asShape(af.geometry) !== null,
+      drawnHa: drawnAreas.get(af.id) ?? null,
     });
   }
 

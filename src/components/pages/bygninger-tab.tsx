@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronDown, ChevronRight, MapPin, Pencil, Plus, Shapes, Trash2, X } from "lucide-react";
+import { Camera, ChevronDown, ChevronRight, MapPin, Pencil, Plus, Shapes, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { BuildingUnitEditor } from "@/components/building-map/building-unit-editor";
+import { AssetPhotoGallery } from "@/components/asset-photos/asset-photo-gallery";
 
 
 import {
@@ -297,6 +298,7 @@ function BuildingsSection({
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<Building | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [photosFor, setPhotosFor] = useState<Building | null>(null);
   const [editingUnit, setEditingUnit] = useState<BuildingUnit | null>(null);
   const [creatingUnitFor, setCreatingUnitFor] = useState<Building | null>(null);
   const [drawingFor, setDrawingFor] = useState<Building | null>(null);
@@ -562,6 +564,12 @@ function BuildingsSection({
                         title="Tegn enheder på kort"
                         disabled={!hasUnits}
                       ><Shapes className="h-4 w-4" /></button>
+                      <button
+                        onClick={() => setPhotosFor(b)}
+                        className="p-1.5 rounded hover:bg-muted text-muted-foreground"
+                        title="Billeder"
+                        aria-label={`Billeder af ${b.name}`}
+                      ><Camera className="h-4 w-4" /></button>
                       <button onClick={() => setEditing(b)} className="p-1.5 rounded hover:bg-muted"><Pencil className="h-4 w-4" /></button>
                       <button onClick={() => setToDelete(b)} className="p-1.5 rounded hover:bg-muted text-red-600"><Trash2 className="h-4 w-4" /></button>
                     </td>
@@ -668,6 +676,14 @@ function BuildingsSection({
         />
       )}
 
+      <Dialog open={photosFor != null} onOpenChange={(o) => !o && setPhotosFor(null)}>
+        {photosFor && (
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Billeder af {photosFor.name}</DialogTitle></DialogHeader>
+            <AssetPhotoGallery target={{ kind: "building", id: photosFor.id }} name={photosFor.name} />
+          </DialogContent>
+        )}
+      </Dialog>
 
       <AlertDialog open={toDelete != null} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

@@ -52,3 +52,9 @@
 - [x] Nyt tegneværktøj med fastklik på skel, fortryd, ret hjørner, løbende areal og "Start fra matrikelskel"; gemmer uden genindlæsning
 - [x] Tests og kontrol af tegning, gem, fjern tegning, matrikelvisning og mobil
 - [ ] Import af markgrænser fra Landbrugsstyrelsen (afventer en fil fra Casper)
+
+# Billeder af bygninger og maskiner
+
+- [x] Hurtigt fotoflow på mobilsiden: vælg bygning/maskine, tag foto, valgfri bemærkning, gem; "Senest brugt" som genvej
+- [x] Billederne vises under bygningen (kameraknap i listen) og i maskinens vindue (fanen Billeder), med tilføj og slet
+- [x] Tests og afprøvning af foto, gem, visning og sletning på telefon- og computerstørrelse

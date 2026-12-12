@@ -9,6 +9,7 @@ import { GuideEditor, type Guide } from '@/components/farm-guides/guide-editor';
 import { GuideMedia } from '@/components/farm-guides/guide-media';
 import { listFarmGuides } from '@/lib/farm-guides.functions';
 import { validateGuideFile } from '@/lib/farm-guides';
+import { PhotoTargetPicker, PhotoTargetScreen, TargetIcon, useRecentTargets, type NamedTarget } from '@/components/asset-photos/mobile-photos';
 
 const libraryOptions = queryOptions({ queryKey: ['farm-guides'], queryFn: () => listFarmGuides() });
 
@@ -16,9 +17,9 @@ export const Route = createFileRoute('/_authenticated/mobil')({
   loader: ({ context }) => context.queryClient.ensureQueryData(libraryOptions),
   head: () => ({ meta: [
     { title: 'Eriksminde mobil' },
-    { name: 'description', content: 'Optag vejledninger med video og foto direkte fra telefonen.' },
+    { name: 'description', content: 'Tag billeder af bygninger og maskiner og optag vejledninger direkte fra telefonen.' },
     { property: 'og:title', content: 'Eriksminde mobil' },
-    { property: 'og:description', content: 'Optag vejledninger med video og foto direkte fra telefonen.' },
+    { property: 'og:description', content: 'Tag billeder af bygninger og maskiner og optag vejledninger direkte fra telefonen.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: MobilePage,
@@ -31,6 +32,9 @@ function MobilePage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Guide | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [photoTarget, setPhotoTarget] = useState<NamedTarget | null>(null);
+  const { recent, remember } = useRecentTargets(data.buildings, data.machines);
   const videoInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -43,18 +47,30 @@ function MobilePage() {
   const q = search.trim().toLocaleLowerCase('da');
   const guides = data.guides.filter(g => !q || [g.title, g.notes, g.tags.join(' '), g.buildings?.name, g.machines?.name].filter(Boolean).join(' ').toLocaleLowerCase('da').includes(q)).slice(0, q ? 50 : 8);
 
+  if (photoTarget) return <PhotoTargetScreen target={photoTarget} onBack={() => setPhotoTarget(null)} onSaved={() => remember(photoTarget)}/>;
+  if (picking) return <PhotoTargetPicker buildings={data.buildings} machines={data.machines} onBack={() => setPicking(false)} onPick={t => { setPicking(false); setPhotoTarget(t); }}/>;
+
   if (selected) return <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)]">
     <header className="sticky top-0 z-10 bg-card border-b border-border px-2 pt-[env(safe-area-inset-top)] h-auto"><div className="h-14 flex items-center gap-2"><Button variant="ghost" size="icon" aria-label="Tilbage" onClick={() => setSelected(null)}><ChevronLeft className="size-6"/></Button><h1 className="font-semibold truncate min-w-0">{selected.title}</h1></div></header>
     <div className="p-4 space-y-4"><GuideMedia guide={selected}/>{selected.notes && <p className="whitespace-pre-wrap break-words leading-relaxed">{selected.notes}</p>}</div>
   </div>;
 
   return <div className="min-h-dvh bg-background flex flex-col pb-[env(safe-area-inset-bottom)]">
-    <header className="bg-primary text-primary-foreground px-4 pt-[env(safe-area-inset-top)]"><div className="h-16 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><div className="min-w-0"><p className="font-serif tracking-[0.2em] text-sm truncate">ERIKSMINDE</p><p className="text-xs opacity-80">Vidensbank</p></div><Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/overblik"><Monitor className="size-4"/>Fuld app</Link></Button></div></header>
+    <header className="bg-primary text-primary-foreground px-4 pt-[env(safe-area-inset-top)]"><div className="h-16 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><div className="min-w-0"><p className="font-serif tracking-[0.2em] text-sm truncate">ERIKSMINDE</p><p className="text-xs opacity-80">Mobil</p></div><Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/overblik"><Monitor className="size-4"/>Fuld app</Link></Button></div></header>
 
     <main className="flex-1 p-4 space-y-6">
       <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Foto af bygning eller maskine</h2>
+        <Button className="w-full h-24 text-lg flex-col gap-2" onClick={() => setPicking(true)}><Camera className="size-8"/>Vælg og tag foto</Button>
+        {recent.length > 0 && <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Senest brugt</p>
+          <ul className="grid grid-cols-2 gap-2">{recent.map(t => <li key={`${t.kind}:${t.id}`}><button type="button" onClick={() => setPhotoTarget(t)} className="w-full min-h-12 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-lg border border-border bg-card px-3 text-left active:bg-muted"><TargetIcon kind={t.kind} className="size-4 text-primary"/><span className="text-sm font-medium truncate">{t.name}</span></button></li>)}</ul>
+        </div>}
+      </section>
+
+      <section className="space-y-3">
         <h2 className="text-lg font-semibold">Ny vejledning</h2>
-        <Button className="w-full h-28 text-lg flex-col gap-2" onClick={() => videoInput.current?.click()}><Video className="size-8"/>Optag video</Button>
+        <Button variant="outline" className="w-full h-24 text-lg flex-col gap-2" onClick={() => videoInput.current?.click()}><Video className="size-8"/>Optag video</Button>
         <div className="grid grid-cols-2 gap-3">
           <Button variant="outline" className="h-24 text-base flex-col gap-2" onClick={() => photoInput.current?.click()}><Camera className="size-7"/>Tag foto</Button>
           <Button variant="outline" className="h-24 text-base flex-col gap-2" onClick={() => galleryInput.current?.click()}><Images className="size-7"/>Fra galleri</Button>

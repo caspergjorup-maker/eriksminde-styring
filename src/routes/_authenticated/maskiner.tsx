@@ -24,6 +24,7 @@ import {
   type ServiceLogRow,
 } from "@/lib/machines.functions";
 import { listMaintenanceContacts, listMaintenanceTasks } from "@/lib/maintenance.functions";
+import { AssetPhotoGallery } from "@/components/asset-photos/asset-photo-gallery";
 import { daysUntil, formatDKK, formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -357,6 +358,7 @@ function MachineDialog({
             <TabsTrigger value="info">Oplysninger</TabsTrigger>
             <TabsTrigger value="service" disabled={!editing}>Servicelog</TabsTrigger>
             <TabsTrigger value="opgaver" disabled={!editing}>Vedligehold</TabsTrigger>
+            <TabsTrigger value="billeder" disabled={!editing}>Billeder</TabsTrigger>
           </TabsList>
 
           <TabsContent value="info">
@@ -454,6 +456,10 @@ function MachineDialog({
 
           <TabsContent value="opgaver">
             {editing && <MachineTasksPanel machineId={editing.id} />}
+          </TabsContent>
+
+          <TabsContent value="billeder">
+            {editing && <AssetPhotoGallery target={{ kind: "machine", id: editing.id }} name={editing.name} />}
           </TabsContent>
         </Tabs>
       </DialogContent>

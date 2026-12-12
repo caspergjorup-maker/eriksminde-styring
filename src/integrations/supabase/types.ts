@@ -14,6 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      asset_photos: {
+        Row: {
+          building_id: string | null
+          created_at: string
+          created_by: string
+          file_path: string
+          file_size: number
+          id: string
+          machine_id: string | null
+          mime_type: string
+          note: string
+        }
+        ComputedFields: never
+        Insert: {
+          building_id?: string | null
+          created_at?: string
+          created_by?: string
+          file_path: string
+          file_size: number
+          id?: string
+          machine_id?: string | null
+          mime_type: string
+          note?: string
+        }
+        Update: {
+          building_id?: string | null
+          created_at?: string
+          created_by?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          machine_id?: string | null
+          mime_type?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asset_photos_building_id_fkey"
+            columns: ["building_id"]
+            isOneToOne: false
+            referencedRelation: "buildings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_photos_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_rules: {
         Row: {
           category: string

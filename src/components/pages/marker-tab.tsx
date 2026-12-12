@@ -147,7 +147,7 @@ function fromField(f: FieldRow): FormState {
 }
 
 function fmtKr(n: number | null | undefined) {
-  return n != null ? `${n.toLocaleString("da-DK")} kr` : "—";
+  return n != null ? n.toLocaleString("da-DK", { maximumFractionDigits: 0 }) : "—";
 }
 
 export function MarkerPage() {

@@ -2522,8 +2522,23 @@
             "category": {
               "description": "Kategori. Standard: andet.",
               "type": "string",
-              "minLength": 1,
-              "maxLength": 60
+              "enum": [
+                "forpagtning",
+                "bygningsudlejning",
+                "stuehus",
+                "jagtleje",
+                "skov",
+                "halm",
+                "eu-tilskud",
+                "forsikring",
+                "ejendomsskat",
+                "energi",
+                "vedligehold",
+                "maskinstation",
+                "administration",
+                "finansiering",
+                "andet"
+              ]
             },
             "monthly_override": {
               "anyOf": [
@@ -2603,9 +2618,24 @@
             },
             "category": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 60,
-              "description": "Kategori, fx forpagtning, bygningsudlejning, jagtleje, halm, udgifter eller andet."
+              "enum": [
+                "forpagtning",
+                "bygningsudlejning",
+                "stuehus",
+                "jagtleje",
+                "skov",
+                "halm",
+                "eu-tilskud",
+                "forsikring",
+                "ejendomsskat",
+                "energi",
+                "vedligehold",
+                "maskinstation",
+                "administration",
+                "finansiering",
+                "andet"
+              ],
+              "description": "Kategori fra det fælles katalog, som Budget, Faktisk og Prognose deler. Brug andet, hvis ingen passer."
             },
             "label": {
               "type": "string",

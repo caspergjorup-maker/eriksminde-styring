@@ -1596,6 +1596,55 @@ export type Database = {
         }
         Relationships: []
       }
+      receipts: {
+        Row: {
+          amount: number | null
+          created_at: string
+          created_by: string
+          dinero_marked_at: string | null
+          file_path: string
+          file_size: number
+          id: string
+          in_dinero: boolean
+          merchant: string
+          mime_type: string
+          note: string
+          receipt_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          created_by: string
+          dinero_marked_at?: string | null
+          file_path: string
+          file_size: number
+          id?: string
+          in_dinero?: boolean
+          merchant?: string
+          mime_type: string
+          note?: string
+          receipt_date?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string
+          dinero_marked_at?: string | null
+          file_path?: string
+          file_size?: number
+          id?: string
+          in_dinero?: boolean
+          merchant?: string
+          mime_type?: string
+          note?: string
+          receipt_date?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_logs: {
         Row: {
           cost: number | null

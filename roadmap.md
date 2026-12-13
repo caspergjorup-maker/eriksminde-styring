@@ -70,3 +70,11 @@
 - [x] Faktisk viser kontoudtog pr. kategori mod budget; Prognose blander faktiske måneder med budget for resten
 - [x] Årsresultat og Budget vs. bogført er lagt ind i de nye sider; de gamle adresser sender videre
 - [x] Tests af tallene og afprøvning af alle fire sider i appen
+
+# Kvitteringer
+
+- [x] Scan kvittering på mobilen: billede, valgfrit beløb og butik, tydelig bekræftelse
+- [x] Ny mobilforside med Scan kvittering øverst og Foto, Ny vejledning og Vidensbank som egne skærme
+- [x] Kvitteringer under Økonomi med Uploadet til Dinero Ja/Nej, stort billede, rettelse og sletning
+- [x] Tests og afprøvning på telefon- og computerstørrelse
+- [ ] Senere: vis ved en bankpostering i Kontoudtog, når der findes en kvittering med samme beløb

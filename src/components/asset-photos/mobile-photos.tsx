@@ -43,19 +43,23 @@ export function TargetIcon({ kind, className }: { kind: PhotoTarget['kind']; cla
   return kind === 'building' ? <Warehouse className={className}/> : <Tractor className={className}/>;
 }
 
-function Header({ title, subtitle, onBack }: { title: string; subtitle?: string; onBack: () => void }) {
+export function MobileHeader({ title, subtitle, onBack }: { title: string; subtitle?: string; onBack: () => void }) {
   return <header className="sticky top-0 z-10 bg-card border-b border-border px-2 pt-[env(safe-area-inset-top)]"><div className="h-14 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"><Button variant="ghost" size="icon" aria-label="Tilbage" onClick={onBack}><ChevronLeft className="size-6"/></Button><div className="min-w-0"><h1 className="font-semibold truncate">{title}</h1>{subtitle && <p className="text-xs text-muted-foreground truncate">{subtitle}</p>}</div></div></header>;
 }
 
 /** Full-screen list for choosing the building or machine to photograph. */
-export function PhotoTargetPicker({ buildings, machines, onPick, onBack }: { buildings: Named[]; machines: Named[]; onPick: (t: NamedTarget) => void; onBack: () => void }) {
+export function PhotoTargetPicker({ buildings, machines, recent = [], onPick, onBack }: { buildings: Named[]; machines: Named[]; recent?: NamedTarget[]; onPick: (t: NamedTarget) => void; onBack: () => void }) {
   const [search, setSearch] = useState('');
   const q = search.trim().toLocaleLowerCase('da');
   const groups = ([['building', buildings], ['machine', machines]] as const).map(([kind, list]) => ({ kind, list: list.filter(x => !q || x.name.toLocaleLowerCase('da').includes(q)) }));
   return <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)]">
-    <Header title="Vælg bygning eller maskine" onBack={onBack}/>
+    <MobileHeader title="Vælg bygning eller maskine" onBack={onBack}/>
     <div className="p-4 space-y-5">
       <div className="relative"><Search className="absolute left-3 top-3.5 size-5 text-muted-foreground"/><Input aria-label="Søg bygning eller maskine" value={search} onChange={e => setSearch(e.target.value)} placeholder="Søg…" className="pl-11 h-12 text-base"/></div>
+      {!q && recent.length > 0 && <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-muted-foreground">Senest brugt</h2>
+        <ul className="grid grid-cols-2 gap-2">{recent.map(t => <li key={`${t.kind}:${t.id}`}><button type="button" onClick={() => onPick(t)} className="w-full min-h-12 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-lg border border-border bg-card px-3 text-left active:bg-muted"><TargetIcon kind={t.kind} className="size-4 text-primary"/><span className="text-sm font-medium truncate">{t.name}</span></button></li>)}</ul>
+      </section>}
       {groups.every(g => g.list.length === 0) && <p className="text-sm text-muted-foreground text-center py-6">{q ? 'Ingen bygninger eller maskiner matcher.' : 'Der er ikke oprettet bygninger eller maskiner endnu.'}</p>}
       {groups.map(g => g.list.length > 0 && <section key={g.kind} className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">{g.kind === 'building' ? 'Bygninger' : 'Maskiner'}</h2>
@@ -108,7 +112,7 @@ export function PhotoTargetScreen({ target, onBack, onSaved }: { target: NamedTa
   }
 
   return <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)]">
-    <Header title={target.name} subtitle={PHOTO_KIND_LABEL[target.kind]} onBack={onBack}/>
+    <MobileHeader title={target.name} subtitle={PHOTO_KIND_LABEL[target.kind]} onBack={onBack}/>
     <div className="p-4 space-y-6">
       <input ref={camera} type="file" aria-label="Tag foto med kamera" accept="image/*" capture="environment" className="hidden" onChange={e => { choose(e.target.files); e.target.value = ''; }}/>
       <input ref={gallery} type="file" multiple aria-label="Vælg fotos fra galleri" accept="image/*" className="hidden" onChange={e => { choose(e.target.files); e.target.value = ''; }}/>

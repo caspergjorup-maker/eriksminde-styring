@@ -25,6 +25,7 @@ import { Route as AuthenticatedHalmRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedJagtlejeRouteImport } from './routes/_authenticated/jagtleje'
 import { Route as AuthenticatedKontoudtogRouteImport } from './routes/_authenticated/kontoudtog'
 import { Route as AuthenticatedKunderRouteImport } from './routes/_authenticated/kunder'
+import { Route as AuthenticatedKvitteringerRouteImport } from './routes/_authenticated/kvitteringer'
 import { Route as AuthenticatedLandbrugsjordRouteImport } from './routes/_authenticated/landbrugsjord'
 import { Route as AuthenticatedLeverandoererRouteImport } from './routes/_authenticated/leverandoerer'
 import { Route as AuthenticatedLikviditetRouteImport } from './routes/_authenticated/likviditet'
@@ -122,6 +123,12 @@ const AuthenticatedKunderRoute = AuthenticatedKunderRouteImport.update({
   path: '/kunder',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKvitteringerRoute =
+  AuthenticatedKvitteringerRouteImport.update({
+    id: '/kvitteringer',
+    path: '/kvitteringer',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLandbrugsjordRoute =
   AuthenticatedLandbrugsjordRouteImport.update({
     id: '/landbrugsjord',
@@ -217,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/jagtleje': typeof AuthenticatedJagtlejeRoute
   '/kontoudtog': typeof AuthenticatedKontoudtogRoute
   '/kunder': typeof AuthenticatedKunderRoute
+  '/kvitteringer': typeof AuthenticatedKvitteringerRoute
   '/landbrugsjord': typeof AuthenticatedLandbrugsjordRoute
   '/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/likviditet': typeof AuthenticatedLikviditetRoute
@@ -249,6 +257,7 @@ export interface FileRoutesByTo {
   '/jagtleje': typeof AuthenticatedJagtlejeRoute
   '/kontoudtog': typeof AuthenticatedKontoudtogRoute
   '/kunder': typeof AuthenticatedKunderRoute
+  '/kvitteringer': typeof AuthenticatedKvitteringerRoute
   '/landbrugsjord': typeof AuthenticatedLandbrugsjordRoute
   '/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/likviditet': typeof AuthenticatedLikviditetRoute
@@ -283,6 +292,7 @@ export interface FileRoutesById {
   '/_authenticated/jagtleje': typeof AuthenticatedJagtlejeRoute
   '/_authenticated/kontoudtog': typeof AuthenticatedKontoudtogRoute
   '/_authenticated/kunder': typeof AuthenticatedKunderRoute
+  '/_authenticated/kvitteringer': typeof AuthenticatedKvitteringerRoute
   '/_authenticated/landbrugsjord': typeof AuthenticatedLandbrugsjordRoute
   '/_authenticated/leverandoerer': typeof AuthenticatedLeverandoererRoute
   '/_authenticated/likviditet': typeof AuthenticatedLikviditetRoute
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/jagtleje'
     | '/kontoudtog'
     | '/kunder'
+    | '/kvitteringer'
     | '/landbrugsjord'
     | '/leverandoerer'
     | '/likviditet'
@@ -349,6 +360,7 @@ export interface FileRouteTypes {
     | '/jagtleje'
     | '/kontoudtog'
     | '/kunder'
+    | '/kvitteringer'
     | '/landbrugsjord'
     | '/leverandoerer'
     | '/likviditet'
@@ -382,6 +394,7 @@ export interface FileRouteTypes {
     | '/_authenticated/jagtleje'
     | '/_authenticated/kontoudtog'
     | '/_authenticated/kunder'
+    | '/_authenticated/kvitteringer'
     | '/_authenticated/landbrugsjord'
     | '/_authenticated/leverandoerer'
     | '/_authenticated/likviditet'
@@ -524,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKunderRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/kvitteringer': {
+      id: '/_authenticated/kvitteringer'
+      path: '/kvitteringer'
+      fullPath: '/kvitteringer'
+      preLoaderRoute: typeof AuthenticatedKvitteringerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/landbrugsjord': {
       id: '/_authenticated/landbrugsjord'
       path: '/landbrugsjord'
@@ -644,6 +664,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedJagtlejeRoute: typeof AuthenticatedJagtlejeRoute
   AuthenticatedKontoudtogRoute: typeof AuthenticatedKontoudtogRoute
   AuthenticatedKunderRoute: typeof AuthenticatedKunderRoute
+  AuthenticatedKvitteringerRoute: typeof AuthenticatedKvitteringerRoute
   AuthenticatedLandbrugsjordRoute: typeof AuthenticatedLandbrugsjordRoute
   AuthenticatedLeverandoererRoute: typeof AuthenticatedLeverandoererRoute
   AuthenticatedLikviditetRoute: typeof AuthenticatedLikviditetRoute
@@ -670,6 +691,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedJagtlejeRoute: AuthenticatedJagtlejeRoute,
   AuthenticatedKontoudtogRoute: AuthenticatedKontoudtogRoute,
   AuthenticatedKunderRoute: AuthenticatedKunderRoute,
+  AuthenticatedKvitteringerRoute: AuthenticatedKvitteringerRoute,
   AuthenticatedLandbrugsjordRoute: AuthenticatedLandbrugsjordRoute,
   AuthenticatedLeverandoererRoute: AuthenticatedLeverandoererRoute,
   AuthenticatedLikviditetRoute: AuthenticatedLikviditetRoute,

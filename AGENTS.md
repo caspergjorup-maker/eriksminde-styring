@@ -33,6 +33,7 @@
 
 ## Mobile
 - `/mobil` is the phone-first page (full-screen, no sidebar; the `_authenticated` layout skips its chrome for `/mobil*`) and the installed home-screen app's start page via `public/manifest.webmanifest`; keep it manifest-only, no service worker, so previews never serve stale code.
+- `/mobil` is a front page of tiles with one screen per task in the `vis` search param, so the phone's back button returns to it.
 
 ## Contracts
 - Store all agreement types in `public.contracts`; manage them through `/aftaler`, and keep legacy DTO adapters for maps and hunting reports so one register serves every view.

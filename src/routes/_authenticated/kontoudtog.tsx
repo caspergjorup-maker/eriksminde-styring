@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { categorizeBankTransaction, importBankCsv, listBankTransactions, type BankTx } from "@/lib/bank.functions";
 import type { BankKind } from "@/lib/bank-csv";
+import { categoriesFor, categoryLabel, isCategoryFor } from "@/lib/finance-categories";
 import { formatDKK } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,13 +25,6 @@ export const Route = createFileRoute("/_authenticated/kontoudtog")({
   component: Page,
 });
 
-export const BANK_CATEGORIES: Record<string, string> = {
-  forpagtning: "Forpagtning", bygningsudlejning: "Bygningsudlejning", halm: "Halm", jagtleje: "Jagtleje",
-  skov: "Skov", stuehus: "Stuehus", "eu-tilskud": "EU-tilskud", forsikring: "Forsikring",
-  ejendomsskat: "Ejendomsskat", energi: "Energi", administration: "Administration",
-  maskinstation: "Maskinstation", vedligehold: "Vedligehold", finansiering: "Finansiering",
-  etablering: "Etablering / køb", indskud: "Privat indskud / hævning", andet: "Andet",
-};
 const KIND_LABEL: Record<BankKind, string> = { income: "Indtægt", expense: "Udgift", capital: "Kapital (ikke drift)" };
 
 function Page() {
@@ -106,7 +100,7 @@ function Page() {
                 <td className="px-3 py-2">{r.booked_date.split("-").reverse().join(".")}</td>
                 <td className="px-3 py-2">{r.text}</td>
                 <td className="px-3 py-2 text-muted-foreground">{r.kind ? KIND_LABEL[r.kind] : ""}</td>
-                <td className="px-3 py-2 text-muted-foreground">{BANK_CATEGORIES[r.category ?? ""] ?? r.category}</td>
+                <td className="px-3 py-2 text-muted-foreground">{r.kind ? categoryLabel(r.category) : ""}</td>
                 <td className={`px-3 py-2 text-right ${r.amount < 0 ? "text-destructive" : ""}`}>{formatDKK(r.amount)}</td>
                 <td className="px-3 py-2 text-right">{r.balance != null ? formatDKK(r.balance) : ""}</td>
               </tr>
@@ -139,7 +133,15 @@ function CategorizeRow({ tx }: { tx: BankTx }) {
       <span className="w-24 text-sm">{tx.booked_date.split("-").reverse().join(".")}</span>
       <span className="flex-1 min-w-48 text-sm">{tx.text}</span>
       <span className={`w-32 text-right text-sm tabular-nums ${tx.amount < 0 ? "text-destructive" : ""}`}>{formatDKK(tx.amount)}</span>
-      <Select value={kind} onValueChange={(v) => setKind(v as BankKind)}>
+      <Select
+        value={kind}
+        onValueChange={(v) => {
+          const next = v as BankKind;
+          setKind(next);
+          // Kategorierne følger typen, så et valg der ikke passer længere, ryddes.
+          if (category && !isCategoryFor(next, category)) setCategory("");
+        }}
+      >
         <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
         <SelectContent>
           {(Object.keys(KIND_LABEL) as BankKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
@@ -148,7 +150,7 @@ function CategorizeRow({ tx }: { tx: BankTx }) {
       <Select value={category} onValueChange={setCategory}>
         <SelectTrigger className="w-52"><SelectValue placeholder="Vælg kategori" /></SelectTrigger>
         <SelectContent>
-          {Object.entries(BANK_CATEGORIES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+          {categoriesFor(kind).map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Button size="sm" disabled={!category || m.isPending} onClick={() => m.mutate()}>Gem</Button>

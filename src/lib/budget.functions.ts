@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildAmortization } from "@/lib/loan-math";
 import { carryOverride } from "@/lib/budget-math";
+import { BUDGET_CATEGORY_KEYS } from "@/lib/finance-categories";
 
 export type LoanType = "annuity" | "interest_only" | "standing";
 
@@ -262,7 +263,7 @@ export const deleteBudgetYear = createServerFn({ method: "POST" })
 const lineInput = z.object({
   scenario_id: z.string().uuid(),
   kind: z.enum(["income", "expense"]),
-  category: z.string().trim().min(1).max(80),
+  category: z.string().trim().refine((k) => BUDGET_CATEGORY_KEYS.includes(k), "Ukendt kategori"),
   label: z.string().trim().min(1).max(200),
   annual_amount: z.number().finite(),
   monthly_override: z.array(z.number().finite()).length(12).nullable(),

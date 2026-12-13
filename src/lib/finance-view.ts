@@ -1,5 +1,8 @@
 import type { BudgetLine, BudgetLoan } from "./budget.functions";
 import { MONTHS, capitalByMonth, lineMonthly, loanMonthly } from "./budget-math";
+import { LOAN_CATEGORY, categoryKey, categoryLabel, categoryOrder } from "./finance-categories";
+
+export { LOAN_CATEGORY, categoryLabel };
 
 /** Fælles talgrundlag for Budget, Faktisk, Prognose og Likviditet, så de fire sider altid regner ens. */
 
@@ -12,25 +15,26 @@ export type FinanceTx = {
 export type MonthRow = { key: string; label: string; values: number[] };
 export type YearBudget = { year: number; lines: BudgetLine[]; loans: BudgetLoan[] };
 
-export const LOAN_CATEGORY = "låneydelser";
-
 export const zeros = (): number[] => MONTHS.map(() => 0);
 export const sum = (xs: readonly (number | null)[]): number =>
   xs.reduce<number>((s, x) => s + (x ?? 0), 0);
 export const sumRows = (rows: readonly { values: readonly (number | null)[] }[]): number[] =>
   MONTHS.map((_, m) => rows.reduce((s, r) => s + (r.values[m] ?? 0), 0));
-export const categoryLabel = (c: string): string => c.charAt(0).toUpperCase() + c.slice(1);
 
-function byCategory(entries: [category: string, month: number, amount: number][]): MonthRow[] {
+const inCatalogOrder = (a: { key: string }, b: { key: string }) => categoryOrder(a.key) - categoryOrder(b.key);
+
+/** Summerer pr. fælles kategori, så en budgetlinje og en bankpost med samme kategori altid mødes på samme række. */
+function byCategory(entries: [category: string | null, month: number, amount: number][]): MonthRow[] {
   const map = new Map<string, number[]>();
   for (const [category, month, amount] of entries) {
-    const values = map.get(category) ?? zeros();
+    const key = categoryKey(category);
+    const values = map.get(key) ?? zeros();
     values[month] = (values[month] ?? 0) + amount;
-    map.set(category, values);
+    map.set(key, values);
   }
   return [...map.entries()]
     .map(([key, values]) => ({ key, label: categoryLabel(key), values }))
-    .sort((a, b) => a.label.localeCompare(b.label, "da"));
+    .sort(inCatalogOrder);
 }
 
 /** Budgettet pr. kategori og måned; lån står for sig med én række pr. lån. */
@@ -40,7 +44,7 @@ export function budgetRows(year: number, lines: BudgetLine[], loans: BudgetLoan[
       lines
         .filter((l) => (kind === "income" ? l.kind === "income" : l.kind !== "income"))
         .flatMap((l) =>
-          MONTHS.map((_, m): [string, number, number] => [l.category || "andet", m, lineMonthly(l, m)]),
+          MONTHS.map((_, m): [string, number, number] => [l.category, m, lineMonthly(l, m)]),
         ),
     );
   return {
@@ -60,8 +64,8 @@ export function actualRows(year: number, txs: FinanceTx[]) {
     byCategory(
       txs
         .filter((t) => t.kind === kind && t.booked_date.startsWith(`${year}-`))
-        .map((t): [string, number, number] => [
-          t.category || "andet",
+        .map((t): [string | null, number, number] => [
+          t.category,
           Number(t.booked_date.slice(5, 7)) - 1,
           sign * t.amount,
         ])
@@ -94,22 +98,27 @@ export function compareRows(actual: MonthRow[], budget: MonthRow[], better: 1 | 
       const budgetTotal = sum(b?.values ?? []);
       return {
         key,
-        label: a?.label ?? b?.label ?? categoryLabel(key),
+        label: categoryLabel(key),
         values: a?.values ?? zeros(),
         budget: budgetTotal,
         diff: better * (sum(a?.values ?? []) - budgetTotal),
       };
     })
-    .sort((x, y) => x.label.localeCompare(y.label, "da"));
+    .sort(inCatalogOrder);
 }
 
-/** Årets budgetudgifter som kategorier, med låneydelserne samlet i én række. */
+/** Årets budgetudgifter som kategorier, med låneydelserne lagt i Finansiering og lån sammen med budgetlinjer i samme kategori. */
 export function budgetExpenseRows(year: number, lines: BudgetLine[], loans: BudgetLoan[]): MonthRow[] {
   const b = budgetRows(year, lines, loans);
   const loanValues = sumRows(b.loans);
-  return sum(loanValues) === 0
-    ? b.expenses
-    : [...b.expenses, { key: LOAN_CATEGORY, label: categoryLabel(LOAN_CATEGORY), values: loanValues }];
+  if (sum(loanValues) === 0) return b.expenses;
+  const own = b.expenses.find((r) => r.key === LOAN_CATEGORY)?.values ?? zeros();
+  const merged: MonthRow = {
+    key: LOAN_CATEGORY,
+    label: categoryLabel(LOAN_CATEGORY),
+    values: MONTHS.map((_, m) => (own[m] ?? 0) + (loanValues[m] ?? 0)),
+  };
+  return [...b.expenses.filter((r) => r.key !== LOAN_CATEGORY), merged].sort(inCatalogOrder);
 }
 
 /** Prognose: faktiske tal for de måneder kontoudtogene dækker, budget for resten af året. */

@@ -14,6 +14,7 @@ import { getDashboardSummary } from "@/lib/dashboard.functions";
 import { getDineroBank } from "@/lib/dinero.functions";
 import { formatDKK, formatDate, formatNumber, daysUntil } from "@/lib/format";
 
+import { categoryLabel } from "@/lib/finance-categories";
 export const Route = createFileRoute("/_authenticated/overblik")({
   head: () => ({
     meta: [
@@ -28,14 +29,6 @@ export const Route = createFileRoute("/_authenticated/overblik")({
   component: DashboardPage,
 });
 
-const categoryLabels: Record<string, string> = {
-  forpagtning: "Forpagtning",
-  bygningsudlejning: "Bygningsudlejning",
-  halm: "Halm",
-  jagtleje: "Jagtleje",
-  skov: "Skov",
-  udgifter: "Udgifter",
-};
 
 function MetricCard({
   icon: Icon,
@@ -260,7 +253,7 @@ function DashboardPage() {
               return (
                 <div key={b.category}>
                   <div className="flex items-center justify-between text-sm mb-1">
-                    <span className="font-medium">{categoryLabels[b.category] ?? b.category}</span>
+                    <span className="font-medium">{categoryLabel(b.category)}</span>
                     <span className="text-muted-foreground tabular-nums">
                       {formatDKK(b.realized)} / {formatDKK(b.budget)}
                     </span>

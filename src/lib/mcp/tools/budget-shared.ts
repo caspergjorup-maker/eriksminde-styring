@@ -1,15 +1,14 @@
 import { z } from "zod";
 
+import { BUDGET_CATEGORY_KEYS } from "@/lib/finance-categories";
+
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Brug YYYY-MM-DD");
 
 export const lineKind = z.enum(["income", "expense"]).describe("income = indtægt, expense = udgift.");
 export const lineFields = {
   category: z
-    .string()
-    .trim()
-    .min(1)
-    .max(60)
-    .describe("Kategori, fx forpagtning, bygningsudlejning, jagtleje, halm, udgifter eller andet."),
+    .enum(BUDGET_CATEGORY_KEYS as [string, ...string[]])
+    .describe("Kategori fra det fælles katalog, som Budget, Faktisk og Prognose deler. Brug andet, hvis ingen passer."),
   label: z.string().trim().min(1).max(200).describe("Linjens tekst."),
   annual_amount: z
     .number()

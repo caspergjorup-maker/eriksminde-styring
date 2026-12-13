@@ -1,10 +1,10 @@
 import { FinanceHeader, KpiCards, signTone } from "@/components/finance/finance-shell";
 import { parseFinanceSearch, pickYear } from "@/lib/finance-view";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Pencil, Plus, Trash2, CalendarDays, Copy, MoreHorizontal, List } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, CalendarDays, Copy, MoreHorizontal, List } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -29,6 +29,7 @@ import {
 } from "@/lib/budget.functions";
 import { buildAmortization, calcLoan } from "@/lib/loan-math";
 import { lineMonthly, loanMonthly } from "@/lib/budget-math";
+import { categoriesFor, categoryKey, categoryLabel, categoryOrder } from "@/lib/finance-categories";
 
 function loanYearTotal(l: BudgetLoan, year: number) {
   let t = 0;
@@ -434,42 +435,6 @@ export const Route = createFileRoute("/_authenticated/budget")({
   }),
   component: BudgetPage,
 });
-
-const CATEGORY_OPTIONS = [
-  "forpagtning",
-  "bygningsudlejning",
-  "halm",
-  "jagtleje",
-  "skov",
-  "stuehus",
-  "eu-tilskud",
-  "forsikring",
-  "ejendomsskat",
-  "energi",
-  "administration",
-  "maskinstation",
-  "vedligehold",
-  "finansiering",
-  "andet",
-] as const;
-
-const CATEGORY_LABEL: Record<string, string> = {
-  forpagtning: "Forpagtning",
-  bygningsudlejning: "Bygningsudlejning",
-  halm: "Halm",
-  jagtleje: "Jagtleje",
-  skov: "Skov",
-  stuehus: "Stuehus",
-  "eu-tilskud": "EU-tilskud",
-  forsikring: "Forsikring",
-  ejendomsskat: "Ejendomsskat",
-  energi: "Energi",
-  administration: "Administration",
-  maskinstation: "Maskinstation",
-  vedligehold: "Vedligehold",
-  finansiering: "Finansiering",
-  andet: "Andet",
-};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Maj", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"];
 
@@ -970,7 +935,9 @@ function LinesTable({
   const deleteFn = useServerFn(deleteBudgetLine);
 
   const [editing, setEditing] = useState<BudgetLine | null>(null);
-  const [creating, setCreating] = useState(false);
+  /** Kategorien en ny linje åbner med; null = ingen dialog. */
+  const [creating, setCreating] = useState<string | null>(null);
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [confirmDelete, setConfirmDelete] = useState<BudgetLine | null>(null);
   const [includeFuture, setIncludeFuture] = useState(true);
 
@@ -994,7 +961,7 @@ function LinesTable({
           : "Linje tilføjet",
       );
       invalidate();
-      setCreating(false);
+      setCreating(null);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -1028,11 +995,18 @@ function LinesTable({
   const monthlyOf = (l: BudgetLine, m: number) =>
     l.monthly_override ? (l.monthly_override[m] ?? 0) : l.annual_amount / 12;
 
+  // Samme kategorier og rækkefølge som Faktisk og Prognose; posterne ligger foldet ind under hver kategori.
+  const options = categoriesFor(kind);
+  const defaultCategory = kind === "income" ? "forpagtning" : "vedligehold";
+  const groups = [...new Set(lines.map((l) => categoryKey(l.category)))]
+    .sort((x, y) => categoryOrder(x) - categoryOrder(y))
+    .map((key) => ({ key, lines: lines.filter((l) => categoryKey(l.category) === key) }));
+
   return (
     <div className="border-t border-border">
       <div className="flex items-center justify-between py-3">
         <h2 className="font-semibold text-brand-900">{title}</h2>
-        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
+        <Button size="sm" variant="outline" onClick={() => setCreating(defaultCategory)}>
           <Plus className="h-4 w-4 mr-1" /> Ny linje
         </Button>
       </div>
@@ -1042,7 +1016,7 @@ function LinesTable({
           {monthlyView && <MonthlyColumns />}
           <TableHeader>
             <TableRow>
-              <TableHead className="w-64">Post</TableHead>
+              <TableHead className="w-64">Kategori / post</TableHead>
               <TableHead className="w-44">Kategori</TableHead>
               {monthlyView ? (
                 <>
@@ -1064,7 +1038,59 @@ function LinesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lines.map((l) => {
+            {groups.map((g) => {
+              const open = !closed[g.key];
+              const groupMonths = MONTHS.map((_, m) => g.lines.reduce((s, l) => s + monthlyOf(l, m), 0));
+              const groupAnnual = g.lines.reduce((s, l) => s + l.annual_amount, 0);
+              return (
+              <Fragment key={g.key}>
+                <TableRow className="bg-muted/40 hover:bg-muted/40 font-semibold" data-testid={`budget-group-${kind}-${g.key}`}>
+                  <TableCell>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setClosed((c) => ({ ...c, [g.key]: open }))}
+                      className="flex items-center gap-1.5 font-semibold text-left"
+                    >
+                      {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
+                      {categoryLabel(g.key)}
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-xs font-normal text-muted-foreground">
+                    {g.lines.length} {g.lines.length === 1 ? "post" : "poster"}
+                  </TableCell>
+                  {monthlyView ? (
+                    <>
+                      {groupMonths.map((v, m) => (
+                        <TableCell key={m} className="text-right text-sm">
+                          {Math.round(v) !== 0 ? formatDKK(v) : <span className="text-muted-foreground">–</span>}
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-right text-sm">
+                        {formatDKK(groupMonths.reduce((s, x) => s + x, 0))}
+                      </TableCell>
+                    </>
+                  ) : (
+                    <>
+                      <TableCell className="text-right tabular-nums">{formatDKK(groupAnnual)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatDKK(groupAnnual / 12)}</TableCell>
+                      <TableCell />
+                    </>
+                  )}
+                  <TableCell className="text-right">
+                    <Button
+                      size="icon"
+                      className="h-8 w-8"
+                      variant="ghost"
+                      title={`Ny linje under ${categoryLabel(g.key)}`}
+                      aria-label={`Ny linje under ${categoryLabel(g.key)}`}
+                      onClick={() => setCreating(g.key)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+                {open && g.lines.map((l) => {
               const months = MONTHS.map((_, m) => monthlyOf(l, m));
               const setMonth = (m: number, val: number) => {
                 const next = months.map((x) => Math.round(x));
@@ -1102,14 +1128,31 @@ function LinesTable({
               };
               return (
                 <TableRow key={l.id}>
-                  <TableCell className="font-medium min-w-40">
+                  <TableCell className="min-w-40 pl-9">
                     <EditableText
                       value={l.label}
                       onCommit={(v) => v && updateMut.mutate({ id: l.id, label: v })}
                     />
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {CATEGORY_LABEL[l.category] ?? l.category}
+                  <TableCell className="p-1">
+                    <Select
+                      value={categoryKey(l.category)}
+                      onValueChange={(v) => updateMut.mutate({ id: l.id, category: v })}
+                    >
+                      <SelectTrigger
+                        aria-label={`Kategori for ${l.label}`}
+                        className="h-8 border-transparent bg-transparent shadow-none text-sm text-muted-foreground hover:border-border"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.map((c) => (
+                          <SelectItem key={c.key} value={c.key}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </TableCell>
                   {monthlyView ? (
                     <>
@@ -1167,6 +1210,9 @@ function LinesTable({
                 </TableRow>
               );
             })}
+              </Fragment>
+              );
+            })}
             {lines.length === 0 && (
               <TableRow>
                 <TableCell
@@ -1186,7 +1232,7 @@ function LinesTable({
                 createMut.mutate({
                   scenario_id: scenarioId,
                   kind,
-                  category: kind === "income" ? "andet" : "andet",
+                  category: "andet",
                   label,
                   annual_amount: amount,
                   monthly_override: null,
@@ -1236,12 +1282,14 @@ function LinesTable({
         </Table>
       </div>
 
-      {creating && (
+      {creating !== null && (
         <LineDialog
+          key={creating}
           open
-          onOpenChange={setCreating}
+          onOpenChange={(v) => !v && setCreating(null)}
           title={`Ny ${kind === "income" ? "indtægt" : "udgift"}`}
           initial={null}
+          defaultCategory={creating}
           kind={kind}
           onSubmit={(v) =>
             createMut.mutate({ scenario_id: scenarioId, kind, sort_order: lines.length, ...v })
@@ -1283,6 +1331,7 @@ function LineDialog({
   onOpenChange,
   title,
   initial,
+  defaultCategory,
   kind,
   onSubmit,
 }: {
@@ -1290,6 +1339,7 @@ function LineDialog({
   onOpenChange: (v: boolean) => void;
   title: string;
   initial: BudgetLine | null;
+  defaultCategory?: string;
   kind: "income" | "expense";
   onSubmit: (v: {
     category: string;
@@ -1299,9 +1349,10 @@ function LineDialog({
     source_note: string | null;
   }) => void;
 }) {
-  const defaultCat = kind === "income" ? "forpagtning" : "vedligehold";
   const [label, setLabel] = useState(initial?.label ?? "");
-  const [category, setCategory] = useState(initial?.category ?? defaultCat);
+  const [category, setCategory] = useState(
+    initial ? categoryKey(initial.category) : (defaultCategory ?? "andet"),
+  );
   const [annual, setAnnual] = useState(String(initial?.annual_amount ?? 0));
   const [source, setSource] = useState(initial?.source_note ?? "");
   const [useMonthly, setUseMonthly] = useState(!!initial?.monthly_override);
@@ -1340,9 +1391,9 @@ function LineDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORY_OPTIONS.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {CATEGORY_LABEL[c]}
+                {categoriesFor(kind).map((c) => (
+                  <SelectItem key={c.key} value={c.key}>
+                    {c.label}
                   </SelectItem>
                 ))}
               </SelectContent>

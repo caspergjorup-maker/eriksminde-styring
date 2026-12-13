@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { bankPattern, matchRule, parseBankCsv, type BankKind, type BankRule } from "@/lib/bank-csv";
+import { isCategoryFor } from "@/lib/finance-categories";
 
 export type BankTx = {
   id: string; booked_date: string; text: string; amount: number; balance: number | null;
@@ -49,7 +50,7 @@ export const categorizeBankTransaction = createServerFn({ method: "POST" })
     kind: z.enum(["income", "expense", "capital"]),
     category: z.string().trim().min(1).max(80),
     remember: z.boolean().default(true),
-  }).parse(d))
+  }).refine((v) => isCategoryFor(v.kind, v.category), { message: "Kategorien passer ikke til typen", path: ["category"] }).parse(d))
   .handler(async ({ data, context }) => {
     const tx = await context.supabase.from("bank_transactions").select("text").eq("id", data.id).single();
     if (tx.error) throw new Error(tx.error.message);

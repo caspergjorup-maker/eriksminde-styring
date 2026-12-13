@@ -78,3 +78,9 @@
 - [x] Kvitteringer under Økonomi med Uploadet til Dinero Ja/Nej, stort billede, rettelse og sletning
 - [x] Tests og afprøvning på telefon- og computerstørrelse
 - [ ] Senere: vis ved en bankpostering i Kontoudtog, når der findes en kvittering med samme beløb
+
+# Ens kategorier i økonomien
+
+- [x] Ét fælles kategorikatalog for Budget, Kontoudtog, Faktisk, Prognose og Claude; lån og finansiering samlet i "Finansiering og lån"
+- [x] Budget grupperet pr. kategori med poster, der kan foldes ud, og kategoriskift direkte i rækken
+- [x] Eksisterende budgetposter flyttet til de fælles kategorier; tests og afprøvning i appen

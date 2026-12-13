@@ -5,6 +5,7 @@ import {
   actualRows,
   actualThrough,
   compareRows,
+  budgetExpenseRows,
   budgetRows,
   forecast,
   liquidityYears,
@@ -40,6 +41,31 @@ describe("faktisk", () => {
     const a = actualRows(2027, txs);
     expect(compareRows(a.income, b.income, 1)[0]?.diff).toBeCloseTo(1000);
     expect(compareRows(a.expenses, b.expenses, -1)[0]?.diff).toBeCloseTo(100);
+  });
+});
+
+describe("fælles kategorier", () => {
+  it("lægger planlagte låneydelser og bankens finansieringsposter på samme række", () => {
+    const budget = budgetExpenseRows(2027, [line("expense", "finansiering", 1200)], [loan]);
+    expect(budget.filter((r) => r.key === "finansiering")).toHaveLength(1);
+    expect(sum(budget[0]?.values ?? [])).toBeCloseTo(13200);
+    const actual = actualRows(2027, [
+      { booked_date: "2027-01-31", amount: -1000, kind: "expense", category: "finansiering" },
+      { booked_date: "2027-02-28", amount: -1000, kind: "expense", category: "låneydelser" },
+    ]);
+    const rows = compareRows(actual.expenses, budget, -1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.label).toBe("Finansiering og lån");
+    expect(sum(rows[0]?.values ?? [])).toBe(2000);
+  });
+  it("viser kategorierne i samme rækkefølge i budget og faktisk", () => {
+    const b = budgetRows(2027, [line("expense", "vedligehold", 1), line("expense", "forsikring", 1)], []);
+    const a = actualRows(2027, [
+      { booked_date: "2027-01-05", amount: -1, kind: "expense", category: "vedligehold" },
+      { booked_date: "2027-01-05", amount: -1, kind: "expense", category: "forsikring" },
+    ]);
+    expect(b.expenses.map((r) => r.key)).toEqual(["forsikring", "vedligehold"]);
+    expect(a.expenses.map((r) => r.key)).toEqual(["forsikring", "vedligehold"]);
   });
 });
 

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { getDashboardSummary } from "@/lib/dashboard.functions";
-import { getDineroBank } from "@/lib/dinero.functions";
+import { getBankStatementBalance } from "@/lib/bank.functions";
 import { formatDKK, formatDate, formatNumber, daysUntil } from "@/lib/format";
 
 import { categoryLabel } from "@/lib/finance-categories";
@@ -87,11 +87,10 @@ function Badge({
 
 function DashboardPage() {
   const fetchSummary = useServerFn(getDashboardSummary);
-  const fetchBank = useServerFn(getDineroBank);
+  const fetchBank = useServerFn(getBankStatementBalance);
   const bank = useQuery({
-    queryKey: ["dinero-bank"],
+    queryKey: ["bank-tx", "latest-balance"],
     queryFn: () => fetchBank(),
-    staleTime: 5 * 60_000,
   });
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard-summary"],
@@ -113,8 +112,8 @@ function DashboardPage() {
         <MetricCard
           icon={Landmark}
           label="Saldo i banken"
-          value={bank.isLoading ? "…" : bank.error || !bank.data?.accounts.length ? "—" : formatDKK(bank.data.accounts.reduce((total, account) => total + account.balance, 0))}
-          sub={bank.error ? "Kunne ikke hente saldo fra Dinero" : bank.data ? bank.data.accounts.length ? `Bogført i Dinero pr. ${formatDate(bank.data.asOf)}` : "Ingen bankkonti i Dinero" : "Henter fra Dinero…"}
+          value={bank.isLoading ? "…" : bank.error || bank.data?.balance == null ? "—" : formatDKK(bank.data.balance)}
+          sub={bank.isLoading ? "Henter fra kontoudtog…" : bank.error ? "Kunne ikke hente saldo fra kontoudtog" : bank.data ? bank.data.balance === null ? `Seneste post ${formatDate(bank.data.asOf)} mangler saldo` : `Kontoudtog pr. ${formatDate(bank.data.asOf)}` : "Intet kontoudtog importeret"}
           to="/likviditet"
         />
         <MetricCard

@@ -3,6 +3,11 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { bankPattern, matchRule, parseBankCsv, type BankKind, type BankRule } from "@/lib/bank-csv";
 import { isCategoryFor } from "@/lib/finance-categories";
+import { latestStatementBalance } from "./bank-balance.server";
+
+export const getBankStatementBalance = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(({ context }) => latestStatementBalance(context.supabase));
 
 export type BankTx = {
   id: string; booked_date: string; text: string; amount: number; balance: number | null;

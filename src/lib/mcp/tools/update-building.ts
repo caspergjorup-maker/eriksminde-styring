@@ -13,6 +13,7 @@ export default defineTool({
     id: z.string().uuid().describe("Bygningens UUID."),
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(2000).nullable().optional(),
+    bbr_number: z.string().trim().max(60).nullable().optional().describe("Bygningens officielle BBR-nummer."),
     build_year: z.number().int().min(1500).max(2100).nullable().optional(),
     area_m2_gross: z.number().finite().min(0).max(1_000_000).nullable().optional(),
     area_m2_net: z.number().finite().min(0).max(1_000_000).nullable().optional(),

@@ -84,3 +84,9 @@
 - [x] Ét fælles kategorikatalog for Budget, Kontoudtog, Faktisk, Prognose og Claude; lån og finansiering samlet i "Finansiering og lån"
 - [x] Budget grupperet pr. kategori med poster, der kan foldes ud, og kategoriskift direkte i rækken
 - [x] Eksisterende budgetposter flyttet til de fælles kategorier; tests og afprøvning i appen
+
+# BBR på bygninger
+
+- [x] BBR-nr. på hver bygning: kolonne i listen, felt i redigeringsvinduet og "Rediger i tabel", vist på bygningsplanen, og Claude kan rette det
+- [x] Dokumenter pr. bygning (papir-ikonet): upload direkte på bygningen med typen BBR-meddelelse, åbn dokumentet, og det ses under Dokumenter
+- [x] Afprøvet med en testbygning og et testdokument, som er slettet igen

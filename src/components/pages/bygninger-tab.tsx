@@ -2,10 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, ChevronDown, ChevronRight, MapPin, Pencil, Plus, Shapes, Trash2, X } from "lucide-react";
+import { Camera, ChevronDown, ChevronRight, FileText, MapPin, Pencil, Plus, Shapes, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { BuildingUnitEditor } from "@/components/building-map/building-unit-editor";
 import { AssetPhotoGallery } from "@/components/asset-photos/asset-photo-gallery";
+import { EntityDocuments } from "@/components/documents/entity-documents";
 
 
 import {
@@ -299,6 +300,7 @@ function BuildingsSection({
   const [toDelete, setToDelete] = useState<Building | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [photosFor, setPhotosFor] = useState<Building | null>(null);
+  const [docsFor, setDocsFor] = useState<Building | null>(null);
   const [editingUnit, setEditingUnit] = useState<BuildingUnit | null>(null);
   const [creatingUnitFor, setCreatingUnitFor] = useState<Building | null>(null);
   const [drawingFor, setDrawingFor] = useState<Building | null>(null);
@@ -319,6 +321,7 @@ function BuildingsSection({
       name: b.name,
       type: b.type,
       description: b.description ?? null,
+      bbr_number: b.bbr_number ?? null,
       build_year: b.build_year ?? null,
       area_m2_gross: b.area_m2_gross ?? null,
       area_m2_net: b.area_m2_net ?? null,
@@ -377,6 +380,7 @@ function BuildingsSection({
   const buildingCols: FilterColumn<Building>[] = [
     { key: "name", label: "Navn", sortable: true, sortValue: (b) => b.name },
     { key: "type", label: "Type", type: "enum", get: (b) => b.type, options: BUILDING_TYPES.map((t) => ({ value: t, label: BUILDING_TYPE_LABEL[t] ?? t })), sortable: true, sortValue: (b) => b.type },
+    { key: "bbr_number", label: "BBR-nr.", sortable: true, sortValue: (b) => b.bbr_number ?? "" },
     { key: "area_m2_gross", label: "Areal (m²)", type: "number", get: (b) => b.area_m2_gross, sortable: true, sortValue: (b) => b.area_m2_gross },
     { key: "condition", label: "Stand", type: "enum", get: (b) => b.condition ?? "", options: BUILDING_CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] ?? c })), sortable: true, sortValue: (b) => b.condition ?? "" },
     { key: "estimated_monthly_rent", label: "Udlejningspotentiale (md.)", type: "number", get: (b) => b.estimated_monthly_rent, sortable: true, sortValue: (b) => b.estimated_monthly_rent },
@@ -386,7 +390,7 @@ function BuildingsSection({
   const tableFilters = useTableFilters({
     rows: buildings,
     columns: buildingCols,
-    searchFields: [(b) => b.name, (b) => BUILDING_TYPE_LABEL[b.type] ?? b.type],
+    searchFields: [(b) => b.name, (b) => BUILDING_TYPE_LABEL[b.type] ?? b.type, (b) => b.bbr_number],
   });
   const filteredBuildings = tableFilters.rows;
 
@@ -417,24 +421,25 @@ function BuildingsSection({
         </div>
       </div>
       <TableToolbar api={tableFilters} searchPlaceholder="Søg bygning…" />
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <SortableHeader label="Navn" sortKey="name" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Type" sortKey="type" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
+              <SortableHeader label="BBR-nr." sortKey="bbr_number" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Areal" sortKey="area_m2_gross" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Stand" sortKey="condition" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Udlejningspot./md." sortKey="estimated_monthly_rent" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="På plan" sortKey="on_map" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <th className="px-4 py-2.5 font-medium">Status / lejer</th>
-              <th className="px-4 py-2.5 w-32"></th>
+              <th className="px-4 py-2.5 w-48"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {loading && <tr><td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">Indlæser…</td></tr>}
+            {loading && <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">Indlæser…</td></tr>}
             {!loading && filteredBuildings.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">{buildings.length === 0 ? "Ingen bygninger endnu." : "Ingen bygninger matcher filtrene."}</td></tr>
+              <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">{buildings.length === 0 ? "Ingen bygninger endnu." : "Ingen bygninger matcher filtrene."}</td></tr>
             )}
             {filteredBuildings.map((b) => {
               const bUnits = unitsByBuilding.get(b.id) ?? [];
@@ -478,6 +483,21 @@ function BuildingsSection({
                           </SelectContent>
                         </Select>
                       ) : (BUILDING_TYPE_LABEL[b.type] ?? b.type)}
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground tabular-nums" data-testid={`bbr-${b.id}`}>
+                      {tableEdit ? (
+                        <Input
+                          defaultValue={b.bbr_number ?? ""}
+                          maxLength={60}
+                          aria-label={`BBR-nr. for ${b.name}`}
+                          className="h-7 text-sm w-36"
+                          onClick={(e) => e.stopPropagation()}
+                          onBlur={(e) => {
+                            const v = e.target.value.trim() || null;
+                            if (v !== (b.bbr_number ?? null)) patchBuilding(b, { bbr_number: v });
+                          }}
+                        />
+                      ) : (b.bbr_number ?? "—")}
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
                       {tableEdit ? (
@@ -552,7 +572,7 @@ function BuildingsSection({
                         </span>
                       ) : "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setCreatingUnitFor(b)}
                         className="p-1.5 rounded hover:bg-muted text-muted-foreground"
@@ -570,6 +590,12 @@ function BuildingsSection({
                         title="Billeder"
                         aria-label={`Billeder af ${b.name}`}
                       ><Camera className="h-4 w-4" /></button>
+                      <button
+                        onClick={() => setDocsFor(b)}
+                        className="p-1.5 rounded hover:bg-muted text-muted-foreground"
+                        title="Dokumenter"
+                        aria-label={`Dokumenter for ${b.name}`}
+                      ><FileText className="h-4 w-4" /></button>
                       <button onClick={() => setEditing(b)} className="p-1.5 rounded hover:bg-muted"><Pencil className="h-4 w-4" /></button>
                       <button onClick={() => setToDelete(b)} className="p-1.5 rounded hover:bg-muted text-red-600"><Trash2 className="h-4 w-4" /></button>
                     </td>
@@ -578,6 +604,7 @@ function BuildingsSection({
                   {isExpanded && bUnits.map((u) => (
                     <tr key={u.id} className="bg-muted/30 text-[13px]">
                       <td className="px-4 py-2 pl-10 text-muted-foreground">↳ {u.name}</td>
+                      <td className="px-4 py-2" />
                       <td className="px-4 py-2 text-muted-foreground">
                         {u.area_m2 != null ? `${u.area_m2} m²` : "—"}
                       </td>
@@ -617,6 +644,7 @@ function BuildingsSection({
           <tfoot className="bg-muted/50 border-t border-border font-medium text-sm">
             <tr>
               <td className="px-4 py-2.5 text-muted-foreground">I alt ({totals.count})</td>
+              <td className="px-4 py-2.5" />
               <td className="px-4 py-2.5" />
               <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                 {totals.area > 0 ? `${totals.area.toLocaleString("da-DK")} m²` : "—"}
@@ -685,6 +713,15 @@ function BuildingsSection({
         )}
       </Dialog>
 
+      <Dialog open={docsFor != null} onOpenChange={(o) => !o && setDocsFor(null)}>
+        {docsFor && (
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Dokumenter for {docsFor.name}</DialogTitle></DialogHeader>
+            <EntityDocuments entityType="building" entityId={docsFor.id} name={docsFor.name} />
+          </DialogContent>
+        )}
+      </Dialog>
+
       <AlertDialog open={toDelete != null} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -705,6 +742,7 @@ type BuildingForm = {
   name: string;
   type: BuildingType;
   description: string;
+  bbr_number: string;
   build_year: string;
   area_m2_gross: string;
   area_m2_net: string;
@@ -730,7 +768,7 @@ type BuildingForm = {
 };
 
 const emptyBuilding: BuildingForm = {
-  name: "", type: "lade", description: "",
+  name: "", type: "lade", description: "", bbr_number: "",
   build_year: "", area_m2_gross: "", area_m2_net: "", floors: "1",
   parcel_id: null,
   condition: null, last_inspection: "",
@@ -746,6 +784,7 @@ function toForm(b: Building): BuildingForm {
     name: b.name,
     type: b.type,
     description: b.description ?? "",
+    bbr_number: b.bbr_number ?? "",
     build_year: b.build_year != null ? String(b.build_year) : "",
     area_m2_gross: b.area_m2_gross != null ? String(b.area_m2_gross) : "",
     area_m2_net: b.area_m2_net != null ? String(b.area_m2_net) : "",
@@ -773,6 +812,7 @@ function toForm(b: Building): BuildingForm {
 
 export type BuildingSubmit = {
   name: string; type: BuildingType; description: string | null;
+  bbr_number: string | null;
   build_year: number | null; area_m2_gross: number | null; area_m2_net: number | null;
   floors: number | null; parcel_id: string | null;
   condition: BuildingCondition | null; last_inspection: string | null;
@@ -834,6 +874,7 @@ function BuildingDialog({
                 name: v.name.trim(),
                 type: v.type,
                 description: v.description.trim() || null,
+                bbr_number: v.bbr_number.trim() || null,
                 build_year: numOrNull(v.build_year),
                 area_m2_gross: numOrNull(v.area_m2_gross),
                 area_m2_net: numOrNull(v.area_m2_net),
@@ -876,6 +917,10 @@ function BuildingDialog({
                     {BUILDING_TYPES.map((t) => <SelectItem key={t} value={t}>{BUILDING_TYPE_LABEL[t]}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label htmlFor="bbr">BBR-nr.</Label>
+                <Input id="bbr" maxLength={60} placeholder="Nummeret fra BBR-meddelelsen" value={v.bbr_number} onChange={(e) => setV({ ...v, bbr_number: e.target.value })} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="by">Byggeår</Label>

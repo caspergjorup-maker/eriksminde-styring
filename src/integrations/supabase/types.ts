@@ -448,6 +448,7 @@ export type Database = {
         Row: {
           area_m2_gross: number | null
           area_m2_net: number | null
+          bbr_number: string | null
           build_year: number | null
           building_nr: string | null
           condition: string | null
@@ -487,6 +488,7 @@ export type Database = {
         Insert: {
           area_m2_gross?: number | null
           area_m2_net?: number | null
+          bbr_number?: string | null
           build_year?: number | null
           building_nr?: string | null
           condition?: string | null
@@ -525,6 +527,7 @@ export type Database = {
         Update: {
           area_m2_gross?: number | null
           area_m2_net?: number | null
+          bbr_number?: string | null
           build_year?: number | null
           building_nr?: string | null
           condition?: string | null

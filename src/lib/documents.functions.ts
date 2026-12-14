@@ -10,6 +10,7 @@ export const DOCUMENT_CATEGORIES = [
   "insurance",
   "drawing",
   "deed",
+  "bbr",
   "invoice",
   "receipt",
   "certificate",
@@ -24,6 +25,7 @@ export const CATEGORY_LABELS: Record<DocumentCategory, string> = {
   insurance: "Forsikring",
   drawing: "Tegning / Kort",
   deed: "Skøde / Ejendom",
+  bbr: "BBR-meddelelse",
   invoice: "Faktura",
   receipt: "Kvittering",
   certificate: "Attest / Certifikat",
@@ -186,6 +188,77 @@ export const createDocument = createServerFn({ method: "POST" })
       updated_at: row.updated_at,
       links: [],
     };
+  });
+
+const entityRef = z.object({ entity_type: z.enum(ENTITY_TYPES), entity_id: looseId() });
+
+/** Documents linked to one record (a building, a machine, ...), newest first. */
+export const listEntityDocuments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => entityRef.parse(data))
+  .handler(async ({ data, context }): Promise<Document[]> => {
+    const { data: rows, error } = await context.supabase
+      .from("documents")
+      .select(
+        "id, name, category, file_url, related_contact_id, upload_date, notes, created_at, updated_at, document_links!inner(id, entity_type, entity_id, created_at)",
+      )
+      .eq("document_links.entity_type", data.entity_type)
+      .eq("document_links.entity_id", data.entity_id)
+      .order("upload_date", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (rows ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      category: r.category as DocumentCategory | null,
+      file_url: r.file_url,
+      related_contact_id: r.related_contact_id,
+      contact_name: null,
+      upload_date: r.upload_date,
+      notes: r.notes,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+      links: (r.document_links ?? []).map((l) => ({
+        id: l.id,
+        document_id: r.id,
+        entity_type: l.entity_type as EntityType,
+        entity_id: l.entity_id,
+        entity_name: null,
+        created_at: l.created_at,
+      })),
+    }));
+  });
+
+/** Saves an uploaded file as a document already linked to one record. */
+export const createEntityDocument = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    entityRef
+      .extend({
+        name: z.string().trim().min(1, "Navn er påkrævet").max(200),
+        category: z.enum(DOCUMENT_CATEGORIES).nullable(),
+        file_path: z.string().trim().min(1).max(500),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    if (!data.file_path.startsWith(`${context.userId}/`)) throw new Error("Ugyldig filsti");
+    const { data: row, error } = await context.supabase
+      .from("documents")
+      .insert({
+        name: data.name,
+        category: data.category,
+        file_url: data.file_path,
+        upload_date: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Copenhagen" }).format(new Date()),
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    const { error: linkError } = await context.supabase
+      .from("document_links")
+      .insert({ document_id: row.id, entity_type: data.entity_type, entity_id: data.entity_id });
+    if (linkError) throw new Error(linkError.message);
+    return { id: row.id };
   });
 
 export const updateDocument = createServerFn({ method: "POST" })

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { looseId } from "@/lib/ids";
 
 export const DOC_CATEGORIES = [
-  "lease_contract", "insurance", "drawing", "deed", "invoice", "receipt",
+  "lease_contract", "insurance", "drawing", "deed", "bbr", "invoice", "receipt",
   "certificate", "permit", "correspondence", "other",
 ] as const;
 export const DOC_ENTITY_TYPES = [

@@ -939,6 +939,7 @@ function BuildingMetaSection({ building: b }: { building: BuildingWithLease }) {
     <div style={{ borderTop: "1px solid hsl(var(--border))", marginTop: 16, paddingTop: 4 }}>
       <MetaGroup title="Stamdata">
         <MetricCard label="Bygningsnr." value={b.building_nr ?? "—"} />
+        <MetricCard label="BBR-nr." value={b.bbr_number ?? "—"} />
         <MetricCard label="Type" value={BUILDING_TYPE_LABEL[b.type] ?? b.type} />
         <MetricCard label="Byggeår" value={b.build_year != null ? String(b.build_year) : "—"} />
         <MetricCard label="Etager" value={b.floors != null ? String(b.floors) : "—"} />

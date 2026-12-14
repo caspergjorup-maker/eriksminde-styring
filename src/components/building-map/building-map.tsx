@@ -942,6 +942,10 @@ function BuildingMetaSection({ building: b }: { building: BuildingWithLease }) {
         <MetricCard label="BBR-nr." value={b.bbr_number ?? "—"} />
         <MetricCard label="Type" value={BUILDING_TYPE_LABEL[b.type] ?? b.type} />
         <MetricCard label="Byggeår" value={b.build_year != null ? String(b.build_year) : "—"} />
+        <MetricCard label="Ombygget" value={b.rebuild_year != null ? String(b.rebuild_year) : "—"} />
+        <MetricCard label="Anvendelse (BBR)" value={b.bbr_usage ?? "—"} />
+        <MetricCard label="Tagmateriale" value={b.roof_material ?? "—"} />
+        <MetricCard label="Ydervæg" value={b.wall_material ?? "—"} />
         <MetricCard label="Etager" value={b.floors != null ? String(b.floors) : "—"} />
         <MetricCard label="Bruttoareal" value={num(b.area_m2_gross, " m²")} />
         <MetricCard label="Nettoareal" value={num(b.area_m2_net, " m²")} />

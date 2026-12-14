@@ -90,3 +90,10 @@
 - [x] BBR-nr. på hver bygning: kolonne i listen, felt i redigeringsvinduet og "Rediger i tabel", vist på bygningsplanen, og Claude kan rette det
 - [x] Dokumenter pr. bygning (papir-ikonet): upload direkte på bygningen med typen BBR-meddelelse, åbn dokumentet, og det ses under Dokumenter
 - [x] Afprøvet med en testbygning og et testdokument, som er slettet igen
+
+# BBR-oplysninger på bygninger
+
+- [x] Byggeår, ombygningsår, tagmateriale, ydervæg og anvendelse fra BBR-meddelelsen af 14.12.2026 lagt på alle bygninger; nye kolonner Byggeår og Tag i listen
+- [x] Dieseltank, Fyrrum til korntørring og Overdækning oprettet
+- [x] BBR-meddelelsen ligger under Dokumenter og er knyttet til alle bygninger; ejendommens stamdata står i dokumentets note
+- [ ] Tørreriets areal: 100 m² beholdt indtil Casper svarer (BBR-bygning 3 er 170 m²)

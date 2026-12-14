@@ -322,6 +322,10 @@ function BuildingsSection({
       type: b.type,
       description: b.description ?? null,
       bbr_number: b.bbr_number ?? null,
+      bbr_usage: b.bbr_usage ?? null,
+      rebuild_year: b.rebuild_year ?? null,
+      roof_material: b.roof_material ?? null,
+      wall_material: b.wall_material ?? null,
       build_year: b.build_year ?? null,
       area_m2_gross: b.area_m2_gross ?? null,
       area_m2_net: b.area_m2_net ?? null,
@@ -382,6 +386,8 @@ function BuildingsSection({
     { key: "type", label: "Type", type: "enum", get: (b) => b.type, options: BUILDING_TYPES.map((t) => ({ value: t, label: BUILDING_TYPE_LABEL[t] ?? t })), sortable: true, sortValue: (b) => b.type },
     { key: "bbr_number", label: "BBR-nr.", sortable: true, sortValue: (b) => b.bbr_number ?? "" },
     { key: "area_m2_gross", label: "Areal (m²)", type: "number", get: (b) => b.area_m2_gross, sortable: true, sortValue: (b) => b.area_m2_gross },
+    { key: "build_year", label: "Byggeår", type: "number", get: (b) => b.build_year, sortable: true, sortValue: (b) => b.build_year },
+    { key: "roof_material", label: "Tag", sortable: true, sortValue: (b) => b.roof_material ?? "" },
     { key: "condition", label: "Stand", type: "enum", get: (b) => b.condition ?? "", options: BUILDING_CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] ?? c })), sortable: true, sortValue: (b) => b.condition ?? "" },
     { key: "estimated_monthly_rent", label: "Udlejningspotentiale (md.)", type: "number", get: (b) => b.estimated_monthly_rent, sortable: true, sortValue: (b) => b.estimated_monthly_rent },
     { key: "on_map", label: "På bygningsplan", type: "enum", get: (b) => (isOnMap(b) ? "ja" : "nej"), options: [{ value: "ja", label: "Ja" }, { value: "nej", label: "Ikke placeret" }], sortable: true, sortValue: (b) => (isOnMap(b) ? 1 : 0) },
@@ -390,7 +396,7 @@ function BuildingsSection({
   const tableFilters = useTableFilters({
     rows: buildings,
     columns: buildingCols,
-    searchFields: [(b) => b.name, (b) => BUILDING_TYPE_LABEL[b.type] ?? b.type, (b) => b.bbr_number],
+    searchFields: [(b) => b.name, (b) => BUILDING_TYPE_LABEL[b.type] ?? b.type, (b) => b.bbr_number, (b) => b.roof_material, (b) => b.wall_material, (b) => b.bbr_usage],
   });
   const filteredBuildings = tableFilters.rows;
 
@@ -429,6 +435,8 @@ function BuildingsSection({
               <SortableHeader label="Type" sortKey="type" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="BBR-nr." sortKey="bbr_number" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Areal" sortKey="area_m2_gross" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
+              <SortableHeader label="Byggeår" sortKey="build_year" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
+              <SortableHeader label="Tag" sortKey="roof_material" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Stand" sortKey="condition" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="Udlejningspot./md." sortKey="estimated_monthly_rent" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
               <SortableHeader label="På plan" sortKey="on_map" sort={tableFilters.sort} onToggle={tableFilters.toggleSort} className="px-4 py-2.5" />
@@ -437,9 +445,9 @@ function BuildingsSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {loading && <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">Indlæser…</td></tr>}
+            {loading && <tr><td colSpan={11} className="px-4 py-6 text-center text-muted-foreground">Indlæser…</td></tr>}
             {!loading && filteredBuildings.length === 0 && (
-              <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">{buildings.length === 0 ? "Ingen bygninger endnu." : "Ingen bygninger matcher filtrene."}</td></tr>
+              <tr><td colSpan={11} className="px-4 py-6 text-center text-muted-foreground">{buildings.length === 0 ? "Ingen bygninger endnu." : "Ingen bygninger matcher filtrene."}</td></tr>
             )}
             {filteredBuildings.map((b) => {
               const bUnits = unitsByBuilding.get(b.id) ?? [];
@@ -512,6 +520,13 @@ function BuildingsSection({
                           }}
                         />
                       ) : (b.area_m2_gross != null ? `${b.area_m2_gross} m²` : "—")}
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground tabular-nums whitespace-nowrap" data-testid={`year-${b.id}`}>
+                      {b.build_year ?? "—"}
+                      {b.rebuild_year != null && <span className="text-xs"> (omb. {b.rebuild_year})</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground" data-testid={`roof-${b.id}`}>
+                      {b.roof_material ?? "—"}
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground" onClick={(e) => tableEdit && e.stopPropagation()}>
                       {tableEdit ? (
@@ -608,6 +623,8 @@ function BuildingsSection({
                       <td className="px-4 py-2 text-muted-foreground">
                         {u.area_m2 != null ? `${u.area_m2} m²` : "—"}
                       </td>
+                      <td className="px-4 py-2" />
+                      <td className="px-4 py-2" />
                       <td className="px-4 py-2 text-muted-foreground">
                         {u.lease?.tenant?.name ?? "—"}
                       </td>
@@ -649,6 +666,8 @@ function BuildingsSection({
               <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                 {totals.area > 0 ? `${totals.area.toLocaleString("da-DK")} m²` : "—"}
               </td>
+              <td className="px-4 py-2.5" />
+              <td className="px-4 py-2.5" />
               <td className="px-4 py-2.5" />
               <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                 {totals.potential > 0 ? `${formatDKK(totals.potential)}/md.` : "—"}
@@ -743,6 +762,10 @@ type BuildingForm = {
   type: BuildingType;
   description: string;
   bbr_number: string;
+  bbr_usage: string;
+  rebuild_year: string;
+  roof_material: string;
+  wall_material: string;
   build_year: string;
   area_m2_gross: string;
   area_m2_net: string;
@@ -769,6 +792,7 @@ type BuildingForm = {
 
 const emptyBuilding: BuildingForm = {
   name: "", type: "lade", description: "", bbr_number: "",
+  bbr_usage: "", rebuild_year: "", roof_material: "", wall_material: "",
   build_year: "", area_m2_gross: "", area_m2_net: "", floors: "1",
   parcel_id: null,
   condition: null, last_inspection: "",
@@ -785,6 +809,10 @@ function toForm(b: Building): BuildingForm {
     type: b.type,
     description: b.description ?? "",
     bbr_number: b.bbr_number ?? "",
+    bbr_usage: b.bbr_usage ?? "",
+    rebuild_year: b.rebuild_year != null ? String(b.rebuild_year) : "",
+    roof_material: b.roof_material ?? "",
+    wall_material: b.wall_material ?? "",
     build_year: b.build_year != null ? String(b.build_year) : "",
     area_m2_gross: b.area_m2_gross != null ? String(b.area_m2_gross) : "",
     area_m2_net: b.area_m2_net != null ? String(b.area_m2_net) : "",
@@ -813,6 +841,8 @@ function toForm(b: Building): BuildingForm {
 export type BuildingSubmit = {
   name: string; type: BuildingType; description: string | null;
   bbr_number: string | null;
+  bbr_usage: string | null; rebuild_year: number | null;
+  roof_material: string | null; wall_material: string | null;
   build_year: number | null; area_m2_gross: number | null; area_m2_net: number | null;
   floors: number | null; parcel_id: string | null;
   condition: BuildingCondition | null; last_inspection: string | null;
@@ -875,6 +905,10 @@ function BuildingDialog({
                 type: v.type,
                 description: v.description.trim() || null,
                 bbr_number: v.bbr_number.trim() || null,
+                bbr_usage: v.bbr_usage.trim() || null,
+                rebuild_year: numOrNull(v.rebuild_year),
+                roof_material: v.roof_material.trim() || null,
+                wall_material: v.wall_material.trim() || null,
                 build_year: numOrNull(v.build_year),
                 area_m2_gross: numOrNull(v.area_m2_gross),
                 area_m2_net: numOrNull(v.area_m2_net),
@@ -918,13 +952,29 @@ function BuildingDialog({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5 col-span-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="bbr">BBR-nr.</Label>
                 <Input id="bbr" maxLength={60} placeholder="Nummeret fra BBR-meddelelsen" value={v.bbr_number} onChange={(e) => setV({ ...v, bbr_number: e.target.value })} />
               </div>
               <div className="space-y-1.5">
+                <Label htmlFor="bbru">Anvendelse ifølge BBR</Label>
+                <Input id="bbru" maxLength={200} value={v.bbr_usage} onChange={(e) => setV({ ...v, bbr_usage: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
                 <Label htmlFor="by">Byggeår</Label>
                 <Input id="by" type="number" min={1500} max={2100} value={v.build_year} onChange={(e) => setV({ ...v, build_year: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ry">Ombygget år</Label>
+                <Input id="ry" type="number" min={1500} max={2100} value={v.rebuild_year} onChange={(e) => setV({ ...v, rebuild_year: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rm">Tagmateriale</Label>
+                <Input id="rm" maxLength={120} placeholder="F.eks. Fibercement, herunder asbest" value={v.roof_material} onChange={(e) => setV({ ...v, roof_material: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="wm">Ydervæg</Label>
+                <Input id="wm" maxLength={120} placeholder="F.eks. Mursten" value={v.wall_material} onChange={(e) => setV({ ...v, wall_material: e.target.value })} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="fl">Etager</Label>

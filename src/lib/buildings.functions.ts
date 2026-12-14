@@ -46,6 +46,10 @@ export type Building = {
   description: string | null;
   building_nr: string | null;
   bbr_number: string | null;
+  bbr_usage: string | null;
+  rebuild_year: number | null;
+  roof_material: string | null;
+  wall_material: string | null;
   map_color: string | null;
   map_section: string | null;
   map_x: number | null;
@@ -136,6 +140,10 @@ const buildingInput = z.object({
   type: z.enum(BUILDING_TYPES),
   description: z.string().trim().max(2000).nullable(),
   bbr_number: z.string().trim().max(60).nullable(),
+  bbr_usage: z.string().trim().max(200).nullable(),
+  rebuild_year: z.number().int().min(1500).max(2100).nullable(),
+  roof_material: z.string().trim().max(120).nullable(),
+  wall_material: z.string().trim().max(120).nullable(),
   build_year: z.number().int().min(1500).max(2100).nullable(),
   area_m2_gross: z.number().min(0).max(1_000_000).nullable(),
   area_m2_net: z.number().min(0).max(1_000_000).nullable(),
@@ -161,7 +169,7 @@ const buildingInput = z.object({
 });
 
 const BUILDING_COLS =
-  "id, name, type, description, building_nr, bbr_number, map_color, map_section, map_x, map_y, map_w, map_h, map_shape, map_angle, build_year, area_m2_gross, area_m2_net, floors, condition, last_inspection, lease_status, lease_status_note, estimated_monthly_rent, has_electricity, has_water, has_heating, heating_type, has_sewage, has_internet, parcel_id, internal_notes, height_m, roof_type, roof_color, wall_color";
+  "id, name, type, description, building_nr, bbr_number, bbr_usage, rebuild_year, roof_material, wall_material, map_color, map_section, map_x, map_y, map_w, map_h, map_shape, map_angle, build_year, area_m2_gross, area_m2_net, floors, condition, last_inspection, lease_status, lease_status_note, estimated_monthly_rent, has_electricity, has_water, has_heating, heating_type, has_sewage, has_internet, parcel_id, internal_notes, height_m, roof_type, roof_color, wall_color";
 
 export const listBuildings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

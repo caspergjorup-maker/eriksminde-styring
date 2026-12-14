@@ -52,7 +52,7 @@ const DATE_COLUMNS: Partial<Record<keyof typeof TABLES, string>> = {
 const SEARCH_COLUMNS: Partial<Record<keyof typeof TABLES, string[]>> = {
   contracts: ["name", "notes"],
   fields: ["name"],
-  buildings: ["name", "description", "bbr_number"],
+  buildings: ["name", "description", "bbr_number", "bbr_usage", "roof_material", "wall_material"],
   building_units: ["name", "description"],
   tasks: ["title", "description"],
   maintenance_tasks: ["title", "description"],

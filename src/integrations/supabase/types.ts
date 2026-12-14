@@ -449,6 +449,7 @@ export type Database = {
           area_m2_gross: number | null
           area_m2_net: number | null
           bbr_number: string | null
+          bbr_usage: string | null
           build_year: number | null
           building_nr: string | null
           condition: string | null
@@ -479,16 +480,20 @@ export type Database = {
           name: string
           parcel_id: string | null
           preferred_supplier_id: string | null
+          rebuild_year: number | null
           roof_color: string | null
+          roof_material: string | null
           roof_type: string | null
           type: string
           wall_color: string | null
+          wall_material: string | null
         }
         ComputedFields: never
         Insert: {
           area_m2_gross?: number | null
           area_m2_net?: number | null
           bbr_number?: string | null
+          bbr_usage?: string | null
           build_year?: number | null
           building_nr?: string | null
           condition?: string | null
@@ -519,15 +524,19 @@ export type Database = {
           name: string
           parcel_id?: string | null
           preferred_supplier_id?: string | null
+          rebuild_year?: number | null
           roof_color?: string | null
+          roof_material?: string | null
           roof_type?: string | null
           type: string
           wall_color?: string | null
+          wall_material?: string | null
         }
         Update: {
           area_m2_gross?: number | null
           area_m2_net?: number | null
           bbr_number?: string | null
+          bbr_usage?: string | null
           build_year?: number | null
           building_nr?: string | null
           condition?: string | null
@@ -558,10 +567,13 @@ export type Database = {
           name?: string
           parcel_id?: string | null
           preferred_supplier_id?: string | null
+          rebuild_year?: number | null
           roof_color?: string | null
+          roof_material?: string | null
           roof_type?: string | null
           type?: string
           wall_color?: string | null
+          wall_material?: string | null
         }
         Relationships: [
           {

@@ -96,4 +96,4 @@
 - [x] Byggeår, ombygningsår, tagmateriale, ydervæg og anvendelse fra BBR-meddelelsen af 14.12.2026 lagt på alle bygninger; nye kolonner Byggeår og Tag i listen
 - [x] Dieseltank, Fyrrum til korntørring og Overdækning oprettet
 - [x] BBR-meddelelsen ligger under Dokumenter og er knyttet til alle bygninger; ejendommens stamdata står i dokumentets note
-- [ ] Tørreriets areal: 100 m² beholdt indtil Casper svarer (BBR-bygning 3 er 170 m²)
+- [x] Tørreriets areal rettet til BBR's 170 m²

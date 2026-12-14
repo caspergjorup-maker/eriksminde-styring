@@ -1276,6 +1276,18 @@
                 }
               ]
             },
+            "bbr_number": {
+              "description": "Bygningens officielle BBR-nummer.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "build_year": {
               "anyOf": [
                 {
@@ -1879,6 +1891,7 @@
                 "insurance",
                 "drawing",
                 "deed",
+                "bbr",
                 "invoice",
                 "receipt",
                 "certificate",
@@ -1973,6 +1986,7 @@
                 "insurance",
                 "drawing",
                 "deed",
+                "bbr",
                 "invoice",
                 "receipt",
                 "certificate",
@@ -2099,6 +2113,7 @@
                     "insurance",
                     "drawing",
                     "deed",
+                    "bbr",
                     "invoice",
                     "receipt",
                     "certificate",

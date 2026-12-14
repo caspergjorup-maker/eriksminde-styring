@@ -1288,6 +1288,55 @@
                 }
               ]
             },
+            "bbr_usage": {
+              "description": "Bygningens anvendelse ifølge BBR.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rebuild_year": {
+              "description": "Om-/tilbygningsår.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1500,
+                  "maximum": 2100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "roof_material": {
+              "description": "Tagdækningsmateriale, f.eks. 'Fibercement, herunder asbest'.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wall_material": {
+              "description": "Ydervægsmateriale.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "build_year": {
               "anyOf": [
                 {

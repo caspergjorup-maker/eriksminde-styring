@@ -16,6 +16,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAftalerRouteImport } from './routes/_authenticated/aftaler'
 import { Route as AuthenticatedBogfoertRouteImport } from './routes/_authenticated/bogfoert'
+import { Route as AuthenticatedBraendeRouteImport } from './routes/_authenticated/braende'
 import { Route as AuthenticatedBudgetRouteImport } from './routes/_authenticated/budget'
 import { Route as AuthenticatedBygningerRouteImport } from './routes/_authenticated/bygninger'
 import { Route as AuthenticatedDokumenterRouteImport } from './routes/_authenticated/dokumenter'
@@ -75,6 +76,11 @@ const AuthenticatedAftalerRoute = AuthenticatedAftalerRouteImport.update({
 const AuthenticatedBogfoertRoute = AuthenticatedBogfoertRouteImport.update({
   id: '/bogfoert',
   path: '/bogfoert',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBraendeRoute = AuthenticatedBraendeRouteImport.update({
+  id: '/braende',
+  path: '/braende',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBudgetRoute = AuthenticatedBudgetRouteImport.update({
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/aftaler': typeof AuthenticatedAftalerRoute
   '/bogfoert': typeof AuthenticatedBogfoertRoute
+  '/braende': typeof AuthenticatedBraendeRoute
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/aftaler': typeof AuthenticatedAftalerRoute
   '/bogfoert': typeof AuthenticatedBogfoertRoute
+  '/braende': typeof AuthenticatedBraendeRoute
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/aftaler': typeof AuthenticatedAftalerRoute
   '/_authenticated/bogfoert': typeof AuthenticatedBogfoertRoute
+  '/_authenticated/braende': typeof AuthenticatedBraendeRoute
   '/_authenticated/budget': typeof AuthenticatedBudgetRoute
   '/_authenticated/bygninger': typeof AuthenticatedBygningerRoute
   '/_authenticated/dokumenter': typeof AuthenticatedDokumenterRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/aftaler'
     | '/bogfoert'
+    | '/braende'
     | '/budget'
     | '/bygninger'
     | '/dokumenter'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/aftaler'
     | '/bogfoert'
+    | '/braende'
     | '/budget'
     | '/bygninger'
     | '/dokumenter'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/aftaler'
     | '/_authenticated/bogfoert'
+    | '/_authenticated/braende'
     | '/_authenticated/budget'
     | '/_authenticated/bygninger'
     | '/_authenticated/dokumenter'
@@ -472,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/bogfoert'
       fullPath: '/bogfoert'
       preLoaderRoute: typeof AuthenticatedBogfoertRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/braende': {
+      id: '/_authenticated/braende'
+      path: '/braende'
+      fullPath: '/braende'
+      preLoaderRoute: typeof AuthenticatedBraendeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/budget': {
@@ -655,6 +674,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAftalerRoute: typeof AuthenticatedAftalerRoute
   AuthenticatedBogfoertRoute: typeof AuthenticatedBogfoertRoute
+  AuthenticatedBraendeRoute: typeof AuthenticatedBraendeRoute
   AuthenticatedBudgetRoute: typeof AuthenticatedBudgetRoute
   AuthenticatedBygningerRoute: typeof AuthenticatedBygningerRoute
   AuthenticatedDokumenterRoute: typeof AuthenticatedDokumenterRoute
@@ -682,6 +702,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAftalerRoute: AuthenticatedAftalerRoute,
   AuthenticatedBogfoertRoute: AuthenticatedBogfoertRoute,
+  AuthenticatedBraendeRoute: AuthenticatedBraendeRoute,
   AuthenticatedBudgetRoute: AuthenticatedBudgetRoute,
   AuthenticatedBygningerRoute: AuthenticatedBygningerRoute,
   AuthenticatedDokumenterRoute: AuthenticatedDokumenterRoute,

@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { PHOTO_BUCKET, PHOTO_EXTENSIONS, isPhotoMime, validatePhotoFile, type PhotoTarget } from '@/lib/asset-photos';
+import { PHOTO_BUCKET, PHOTO_EXTENSIONS, type PHOTO_MIMES, isPhotoMime, validatePhotoFile, type PhotoTarget } from '@/lib/asset-photos';
 
 const MAX_SIDE = 2000;
 
@@ -28,8 +28,10 @@ export async function shrinkPhoto(file: File): Promise<File> {
 
 type CreateFn = (args: { data: { kind: PhotoTarget['kind']; id: string; note: string; file_path: string; mime_type: string; file_size: number } }) => Promise<unknown>;
 
-/** Uploads one photo to the signed-in user's folder and records it on the building or machine. */
-export async function uploadAssetPhoto(file: File, target: PhotoTarget, note: string, create: CreateFn) {
+export type UploadedPhoto = { file_path: string; mime_type: (typeof PHOTO_MIMES)[number]; file_size: number };
+
+/** Shrinks one photo and puts it in the signed-in user's folder; the caller records it on a row. */
+export async function uploadPhotoFile(file: File): Promise<UploadedPhoto> {
   validatePhotoFile(file);
   const photo = await shrinkPhoto(file);
   if (!isPhotoMime(photo.type)) throw new Error('Vælg et foto (JPEG, PNG, WebP eller HEIC).');
@@ -38,10 +40,21 @@ export async function uploadAssetPhoto(file: File, target: PhotoTarget, note: st
   const path = `${data.user.id}/${crypto.randomUUID()}.${PHOTO_EXTENSIONS[photo.type]}`;
   const { error: uploadError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, photo, { contentType: photo.type, upsert: false });
   if (uploadError) throw new Error(`Upload mislykkedes: ${uploadError.message}`);
+  return { file_path: path, mime_type: photo.type, file_size: photo.size };
+}
+
+/** Clears an uploaded photo that never got recorded on a row. */
+export async function discardUploadedPhoto(path: string) {
+  await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+}
+
+/** Uploads one photo to the signed-in user's folder and records it on the building or machine. */
+export async function uploadAssetPhoto(file: File, target: PhotoTarget, note: string, create: CreateFn) {
+  const uploaded = await uploadPhotoFile(file);
   try {
-    await create({ data: { ...target, note: note.trim(), file_path: path, mime_type: photo.type, file_size: photo.size } });
+    await create({ data: { ...target, note: note.trim(), ...uploaded } });
   } catch (e) {
-    await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+    await discardUploadedPhoto(uploaded.file_path);
     throw e;
   }
 }

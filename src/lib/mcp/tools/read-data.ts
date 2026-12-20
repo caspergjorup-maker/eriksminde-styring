@@ -23,6 +23,8 @@ export const TABLES = {
   forest_parcels:
     "Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart",
   forest_activities: "Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen",
+  firewood_stacks:
+    "Brændestabler; volume_rm er rummeter, status toerrer, klar eller opbrugt, building_id er bygningen stablen står ved",
 } as const;
 
 export const farmTableSchema = z.enum(
@@ -47,6 +49,7 @@ const DATE_COLUMNS: Partial<Record<keyof typeof TABLES, string>> = {
   budget_loans: "start_date",
   forest_parcels: "created_at",
   forest_activities: "activity_date",
+  firewood_stacks: "created_at",
 };
 
 const SEARCH_COLUMNS: Partial<Record<keyof typeof TABLES, string[]>> = {
@@ -61,6 +64,7 @@ const SEARCH_COLUMNS: Partial<Record<keyof typeof TABLES, string[]>> = {
   invoices: ["description"],
   budget_scenarios: ["name"],
   forest_parcels: ["name"],
+  firewood_stacks: ["name", "location_note", "note"],
 };
 
 const columnName = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, "Ugyldigt kolonnenavn");

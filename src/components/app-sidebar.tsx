@@ -23,6 +23,7 @@ import {
   Smartphone,
   FileSignature,
   Receipt,
+  Flame,
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
@@ -49,6 +50,7 @@ const sections: Section[] = [
     items: [
       { label: "Halm", to: "/halm", icon: Layers },
       { label: "Skov & hugst", to: "/skov", icon: Trees },
+      { label: "Brænde", to: "/braende", icon: Flame },
       { label: "Jagtleje", to: "/jagtleje", icon: Crosshair },
     ],
   },

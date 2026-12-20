@@ -1019,6 +1019,69 @@ export type Database = {
         }
         Relationships: []
       }
+      firewood_stacks: {
+        Row: {
+          building_id: string | null
+          created_at: string
+          created_by: string
+          file_path: string | null
+          file_size: number | null
+          id: string
+          location_note: string
+          mime_type: string | null
+          name: string
+          note: string
+          split_year: number | null
+          status: string
+          updated_at: string
+          volume_rm: number | null
+          wood_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          building_id?: string | null
+          created_at?: string
+          created_by: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          location_note?: string
+          mime_type?: string | null
+          name?: string
+          note?: string
+          split_year?: number | null
+          status?: string
+          updated_at?: string
+          volume_rm?: number | null
+          wood_type?: string
+        }
+        Update: {
+          building_id?: string | null
+          created_at?: string
+          created_by?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          location_note?: string
+          mime_type?: string | null
+          name?: string
+          note?: string
+          split_year?: number | null
+          status?: string
+          updated_at?: string
+          volume_rm?: number | null
+          wood_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firewood_stacks_building_id_fkey"
+            columns: ["building_id"]
+            isOneToOne: false
+            referencedRelation: "buildings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       forest_activities: {
         Row: {
           activity_date: string | null

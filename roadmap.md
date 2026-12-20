@@ -97,3 +97,9 @@
 - [x] Dieseltank, Fyrrum til korntørring og Overdækning oprettet
 - [x] BBR-meddelelsen ligger under Dokumenter og er knyttet til alle bygninger; ejendommens stamdata står i dokumentets note
 - [x] Tørreriets areal rettet til BBR's 170 m²
+
+# Brænde
+
+- [x] Brænde under Produktion & Salg: stabler med billede, bygning, placering, træsort, rummeter og status (tørrer, klar, opbrugt)
+- [x] Brændestabel på mobilforsiden: billede, bygning og rummeter, gem med ét tryk
+- [x] Claude kan læse stablerne; tests og afprøvning på telefon- og computerstørrelse

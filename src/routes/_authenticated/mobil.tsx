@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { queryOptions, useQuery, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Video, Camera, Images, Search, Monitor, Film, ChevronLeft, ChevronRight, ReceiptText, BookOpen, FileText } from 'lucide-react';
+import { Video, Camera, Images, Search, Monitor, Film, ChevronLeft, ChevronRight, ReceiptText, BookOpen, FileText, Flame } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { GuideMedia } from '@/components/farm-guides/guide-media';
 import { listFarmGuides } from '@/lib/farm-guides.functions';
 import { validateGuideFile } from '@/lib/farm-guides';
 import { MobileHeader, PhotoTargetPicker, PhotoTargetScreen, useRecentTargets, type NamedTarget } from '@/components/asset-photos/mobile-photos';
+import { MobileStackScreen } from '@/components/firewood/mobile-stack';
 import { ReceiptCameraInput, ReceiptCapture } from '@/components/receipts/mobile-receipt';
 import { receiptsKey } from '@/components/receipts/receipt-upload';
 import { listReceipts } from '@/lib/receipts.functions';
@@ -20,13 +21,13 @@ import { formatDate } from '@/lib/format';
 const libraryOptions = queryOptions({ queryKey: ['farm-guides'], queryFn: () => listFarmGuides() });
 
 /** The front page is a short menu; each task opens as its own screen so the phone's back button returns to it. */
-type MobileView = 'foto' | 'vejledning' | 'vidensbank';
-const DESCRIPTION = 'Scan kvitteringer, tag billeder af bygninger og maskiner og optag vejledninger direkte fra telefonen.';
+type MobileView = 'foto' | 'braende' | 'vejledning' | 'vidensbank';
+const DESCRIPTION = 'Scan kvitteringer, tag billeder af bygninger og maskiner, registrér brændestabler og optag vejledninger direkte fra telefonen.';
 
 export const Route = createFileRoute('/_authenticated/mobil')({
   validateSearch: (search: Record<string, unknown>): { vis?: MobileView } => {
     const v = search['vis'];
-    return v === 'foto' || v === 'vejledning' || v === 'vidensbank' ? { vis: v } : {};
+    return v === 'foto' || v === 'braende' || v === 'vejledning' || v === 'vidensbank' ? { vis: v } : {};
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(libraryOptions),
   head: () => ({ meta: [
@@ -81,6 +82,8 @@ function MobilePage() {
   if (photoTarget) return <PhotoTargetScreen target={photoTarget} onBack={() => setPhotoTarget(null)} onSaved={() => remember(photoTarget)}/>;
   if (vis === 'foto') return <PhotoTargetPicker buildings={data.buildings} machines={data.machines} recent={recent} onBack={home} onPick={setPhotoTarget}/>;
 
+  if (vis === 'braende') return <MobileStackScreen buildings={data.buildings} onBack={home}/>;
+
   if (selected) return <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)]">
     <MobileHeader title={selected.title} onBack={() => setSelected(null)}/>
     <div className="p-4 space-y-4"><GuideMedia guide={selected}/>{selected.notes && <p className="whitespace-pre-wrap break-words leading-relaxed">{selected.notes}</p>}</div>
@@ -130,6 +133,7 @@ function MobilePage() {
 
       <nav aria-label="Andre opgaver" className="grid gap-3">
         <Tile to="foto" icon={<Camera className="size-6"/>} title="Foto af bygning eller maskine" text="Vælg, tag billede, gem"/>
+        <Tile to="braende" icon={<Flame className="size-6"/>} title="Brændestabel" text="Billede, bygning og rummeter"/>
         <Tile to="vejledning" icon={<Video className="size-6"/>} title="Ny vejledning" text="Optag video eller tag foto"/>
         <Tile to="vidensbank" icon={<BookOpen className="size-6"/>} title="Vidensbank" text="Find en vejledning"/>
       </nav>

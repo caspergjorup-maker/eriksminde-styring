@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import { categorizeBankTransaction, importBankCsv, listBankTransactions, type BankTx } from "@/lib/bank.functions";
+import { categorizeBankTransaction, getBankStatementBalance, importBankCsv, listBankTransactions, type BankTx } from "@/lib/bank.functions";
 import type { BankKind } from "@/lib/bank-csv";
 import { categoriesFor, categoryLabel, isCategoryFor } from "@/lib/finance-categories";
 import { formatDKK } from "@/lib/format";
@@ -31,6 +31,8 @@ function Page() {
   const qc = useQueryClient();
   const list = useServerFn(listBankTransactions);
   const imp = useServerFn(importBankCsv);
+  const fetchBalance = useServerFn(getBankStatementBalance);
+  const balance = useQuery({ queryKey: ["bank-tx", "latest-balance"], queryFn: () => fetchBalance() });
   const q = useQuery({ queryKey: ["bank-tx"], queryFn: () => list() });
   const importMut = useMutation({
     mutationFn: async (file: File) => {
@@ -49,7 +51,7 @@ function Page() {
   const rows = q.data ?? [];
   const unknown = rows.filter((r) => !r.kind);
   const known = rows.filter((r) => r.kind);
-  const saldo = rows.find((r) => r.balance != null);
+  const saldo = balance.data;
 
   return (
     <div className="px-6 py-6 w-full mx-auto space-y-6">
@@ -63,8 +65,9 @@ function Page() {
         <div className="flex items-center gap-4">
           {saldo && (
             <div className="text-right">
-              <div className="text-xs text-muted-foreground">Saldo {saldo.booked_date.split("-").reverse().join(".")}</div>
-              <div className="text-lg font-semibold tabular-nums">{formatDKK(saldo.balance ?? 0)}</div>
+              <div className="text-xs text-muted-foreground">Saldo {saldo.asOf.split("-").reverse().join(".")}</div>
+              <div className="text-lg font-semibold tabular-nums">{saldo.balance == null ? "—" : formatDKK(saldo.balance)}</div>
+              {saldo.orderUncertain && <div className="text-xs text-muted-foreground">Rækkefølge ukendt – genimportér kontoudtoget</div>}
             </div>
           )}
           <label>

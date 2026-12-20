@@ -1,18 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-/** Read only the newest statement row, independent of list/report pagination. */
+/** Aggregate over the entire latest day with the caller's RLS, not list pagination. */
 export async function latestStatementBalance(sb: SupabaseClient<Database>) {
-  const { data, error } = await sb.from("bank_transactions")
-    .select("booked_date, balance")
-    .order("booked_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data, error } = await sb.rpc("latest_bank_statement_balance").maybeSingle();
   if (error) throw new Error(error.message);
   return data ? {
     asOf: data.booked_date,
     balance: data.balance === null ? null : Number(data.balance),
+    orderUncertain: data.order_uncertain,
   } : null;
 }

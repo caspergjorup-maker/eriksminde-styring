@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { bankPattern, matchRule, parseBankCsv, type BankKind, type BankRule } from "@/lib/bank-csv";
 import { isCategoryFor } from "@/lib/finance-categories";
 import { latestStatementBalance } from "./bank-balance.server";
+import { orderStatementRows } from "./bank-statement-order";
 
 export const getBankStatementBalance = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -18,7 +19,7 @@ export const importBankCsv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ csv: z.string().min(1).max(2_000_000) }).parse(d))
   .handler(async ({ data, context }) => {
-    const rows = parseBankCsv(data.csv);
+    const rows = orderStatementRows(parseBankCsv(data.csv));
     if (rows.length === 0) throw new Error("Filen indeholder ingen genkendelige posteringer");
     const rulesRes = await context.supabase.from("bank_rules").select("pattern, kind, category");
     if (rulesRes.error) throw new Error(rulesRes.error.message);
@@ -27,11 +28,9 @@ export const importBankCsv = createServerFn({ method: "POST" })
       const m = matchRule(r.text, rules);
       return { ...r, kind: m?.kind ?? null, category: m?.category ?? null };
     });
-    const res = await context.supabase.from("bank_transactions")
-      .upsert(ins, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id, kind");
+    const res = await context.supabase.rpc("import_bank_statement", { p_rows: ins }).single();
     if (res.error) throw new Error(res.error.message);
-    const added = res.data ?? [];
-    return { total: rows.length, added: added.length, unknown: added.filter((r) => !r.kind).length };
+    return res.data;
   });
 
 export const listBankTransactions = createServerFn({ method: "GET" })
@@ -39,7 +38,10 @@ export const listBankTransactions = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<BankTx[]> => {
     const { data, error } = await context.supabase.from("bank_transactions")
       .select("id, booked_date, text, amount, balance, kind, category, created_at")
-      .order("booked_date", { ascending: false }).order("created_at", { ascending: false });
+      .order("booked_date", { ascending: false })
+      .order("statement_imported_at", { ascending: false, nullsFirst: false })
+      .order("statement_order", { ascending: false, nullsFirst: false })
+      .order("id", { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => ({
       id: r.id, booked_date: r.booked_date, text: r.text, amount: Number(r.amount),

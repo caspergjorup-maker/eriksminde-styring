@@ -101,6 +101,9 @@ export type Database = {
           dedupe_key: string
           id: string
           kind: string | null
+          statement_import_id: string | null
+          statement_imported_at: string | null
+          statement_order: number | null
           text: string
         }
         ComputedFields: never
@@ -113,6 +116,9 @@ export type Database = {
           dedupe_key: string
           id?: string
           kind?: string | null
+          statement_import_id?: string | null
+          statement_imported_at?: string | null
+          statement_order?: number | null
           text: string
         }
         Update: {
@@ -124,6 +130,9 @@ export type Database = {
           dedupe_key?: string
           id?: string
           kind?: string | null
+          statement_import_id?: string | null
+          statement_imported_at?: string | null
+          statement_order?: number | null
           text?: string
         }
         Relationships: []
@@ -1984,7 +1993,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_bank_statement: {
+        Args: { p_rows: Json }
+        Returns: {
+          added: number
+          total: number
+          unknown: number
+        }[]
+      }
       is_member: { Args: { _user_id: string }; Returns: boolean }
+      latest_bank_statement_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          balance: number
+          booked_date: string
+          order_uncertain: boolean
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "member"

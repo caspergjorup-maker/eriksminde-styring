@@ -113,7 +113,7 @@ function DashboardPage() {
           icon={Landmark}
           label="Saldo i banken"
           value={bank.isLoading ? "…" : bank.error || bank.data?.balance == null ? "—" : formatDKK(bank.data.balance)}
-          sub={bank.isLoading ? "Henter fra kontoudtog…" : bank.error ? "Kunne ikke hente saldo fra kontoudtog" : bank.data ? bank.data.balance === null ? `Seneste post ${formatDate(bank.data.asOf)} mangler saldo` : `Kontoudtog pr. ${formatDate(bank.data.asOf)}` : "Intet kontoudtog importeret"}
+          sub={bank.isLoading ? "Henter fra kontoudtog…" : bank.error ? "Kunne ikke hente saldo fra kontoudtog" : bank.data ? bank.data.orderUncertain ? "Rækkefølge ukendt – genimportér kontoudtoget" : bank.data.balance === null ? `Seneste post ${formatDate(bank.data.asOf)} mangler saldo` : `Kontoudtog pr. ${formatDate(bank.data.asOf)}` : "Intet kontoudtog importeret"}
           to="/likviditet"
         />
         <MetricCard

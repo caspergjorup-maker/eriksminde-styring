@@ -103,3 +103,10 @@
 - [x] Brænde under Produktion & Salg: stabler med billede, bygning, placering, træsort, rummeter og status (tørrer, klar, opbrugt)
 - [x] Brændestabel på mobilforsiden: billede, bygning og rummeter, gem med ét tryk
 - [x] Claude kan læse stablerne; tests og afprøvning på telefon- og computerstørrelse
+
+# Banksaldo og rækkefølge i kontoudtog
+
+- [x] Gem rækkefølge og import samlet; genimport bevarer kategorier og undgår dubletter
+- [x] Saldo og kontoudtog bruger rækkefølgen; usikre gamle posteringer giver ikke et gættet beløb
+- [x] Genskab kendt rækkefølge fra oprindelig bankfil
+- [x] Test import, genimport, saldo og visning i appen; 111 tests og browserkontrol bestået

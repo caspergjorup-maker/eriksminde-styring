@@ -1,59 +1,45 @@
-# Bygningsplan – realistisk 2D + vej til 3D
+# Korrekt banksaldo ved flere posteringer samme dag
 
-## Konklusion
-Bygningsplanen bør **forblive integreret i appen** (under `Bygninger → Bygningsplan`). Den store gevinst ligger i at gøre den 2D-visualisering **visuelt troværdig** nu, og så vurdere 3D i en senere fase. Et separat tegne-værktøj vil du aldrig kunne konkurrere med AutoCAD/Revit/SketchUp på – men vi kan lave en lækker, informativ overbliksplan.
+## Bekræftet problem
 
-## Hvad vi bygger nu
+Banksaldoen på Overblik vælges efter dato, oprettelsestid og et tilfældigt id. Importen gemmer ikke rækkefølgen fra kontoudtoget. Flere posteringer i samme import kan derfor have samme dato og oprettelsestid, uden at appen kan vælge den sidste postering korrekt.
 
-### 1. Baggrundsbillede (største forbedring)
-- Upload et luftfoto, kortudsnit eller en siteplan som baggrund på bygningsplanen.
-- Bygninger tegnes ovenpå, så de ligger korrekt i forhold til virkeligheden.
-- Baggrundsbilledet gemmes pr. gård/instans (lokal fil eller Supabase Storage).
-- Mulighed for at trække i hjørner for at justere skala og placering, så baggrund og bygninger passer sammen.
+De gemte posteringer fra 9. november og 20. oktober 2026 har netop sådanne sammenfald. Den nuværende seneste dato, 8. december 2026, har kun én postering, så den nuværende saldo på 29.147,68 kr. er ikke berørt af denne fejl.
 
-### 2. Realistiske 2D-bygninger
-- Erstat de flade farvebokse med bygningssilhuetter:
-  - Tage med let perspektiv (fx en lidt mørkere tagflade øverst).
-  - Døre og vinduer som små markeringer på facader.
-  - Skyggekast under bygningerne efter "sol" fra øverst venstre.
-  - Mere naturlige farver (røde teglstens-tage, grå beton, træbeklædning).
-- Bygningerne kan stadig være rektangler/ovale baseret på eksisterende data, men vises med "huse"-stil.
-- Type-farven bevares diskret (fx tagfarve eller kant-streg) så legenden stadig fungerer.
+Den oprindelige uploadede bankfil viser nyeste postering først, også inden for samme dato. Det kan ikke aflæses af posteringernes tilfældige id'er.
 
-### 3. Omgivelser
-- Tegn veje, stier, hække/træer og markgrænser som dekorative elementer.
-- Dette gøres som SVG-overlejring ovenpå baggrundsbilledet.
-- Brug data vi allerede har (marker, matrikler, bygninger) til at placere elementerne.
+## Resultat
 
-### 4. Målestok og måleværktøj
-- Vis en fast målestokslinje nederst på planen (fx "0 — 50 m").
-- Klik-to-måle-værktøj: klik to punkter og se afstanden i meter.
-- Bygningernes areal vises i info-panelet (beregnet ud fra bredde × højde i kortkoordinater).
+“Saldo i banken” skal vise saldoen efter den sidste postering på kontoudtogets seneste dato. Appen må ikke gætte, hvis gamle posteringers rækkefølge ikke kan fastslås, og må ikke bruge en ældre saldo eller vise nul som erstatning.
 
-### 5. Redigering og data forbliver som nu
-- Inline-redigering af bygningers position, størrelse, vinkel, type og farve.
-- "På plan"-status og udlejningspotentiale fortsætter uændret.
-- Klik på en bygning viser stadig detaljer, leje og underenheder.
+## Arbejde i rækkefølge
 
-## 3D – vurdering
-3D er **ikke en del af denne plan**. Årsager:
-- Det kræver 3D-modeller af hver bygning (højder, tagformer, detaljer), som vi ikke har.
-- At bygge en brugbar 3D-editor i browseren er et stort projekt i sig selv.
-- En bedre vej til 3D senere: eksporter bygningernes positioner og arealer til et rigtigt værktøj (SketchUp, Revit, Blender) eller brug en tjeneste som Google Photorealistic 3D Tiles / Mapbox 3D.
-- Vi kan **forberede** data til 3D: tilføje `height_m`, `roof_type`, `roof_angle` på `buildings`-tabellen, så en fremtidig 3D-fase har noget at arbejde med.
+1. Gem rækkefølge og importoplysninger sammen med bankposteringerne. Bevar eksisterende beløb, kategorier og posteringer.
+2. Opdater importen, så rækkefølgen følger kontoudtoget frem for oprettelsestid eller id. Normaliser filer med ældste postering først, når datoer og løbende saldi entydigt fastslår retningen. Afvis tvetydige filer med en forståelig besked frem for at gætte.
+3. Lad genimport opdatere rækkefølge uden at oprette dubletter eller overskrive kategorier, som brugeren allerede har valgt. Gem posteringer og rækkefølge samlet, så en fejlet import ikke efterlader en delvis rettelse.
+4. Genskab rækkefølgen for gamle posteringer, hvor den oprindelige uploadede bankfil matcher dem entydigt. Efterlad resten uden gættet rækkefølge.
+5. Opdater saldoens læsning og kontoudtogets sortering til samme rækkefølge. En enkelt postering på seneste dato kan stadig bruges uden importoplysninger. Hvis flere gamle posteringer gør slutsaldoen usikker, vis “—” og en besked om at genimportere kontoudtoget.
+6. Test og afprøv i appen; registrer først overvågningsfundet som rettet efter vellykket kontrol.
 
-## Teknisk tilgang
-- Fortsæt med den nuværende SVG/DOM-baserede plan; den er hurtig, let at style og kræver ikke nye tunge biblioteker.
-- Baggrundsbillede: `<image>` i SVG eller CSS `background-image` på plan-containeren med transform/pan-zoom.
-- Forbedret visuel stil: SVG-filtre (drop-shadow), gradients, patterns og ikoner for døre/vinduer.
-- Nye kolonner i `buildings`: `height_m`, `roof_type`, `roof_color`, `wall_color`, `map_angle` (hvis ikke vinklen allerede gemmes).
-- Nye kolonner til underenheder: `map_kind` understøtter allerede `rect`/`polygon`; udvid med `circle`/`ellipse` og rotation.
+## Kontrol
 
-## Forslag til faser
-1. **Fase 1:** Baggrundsbillede + målestok + måleværktøj.
-2. **Fase 2:** Realistiske 2D-bygninger med tag, skygge, døre/vinduer.
-3. **Fase 3:** Omgivelser (veje, træer, hække) og legend-opdatering.
-4. **Fase 4 (senere):** Forbered 3D-data og evaluer ekstern 3D-løsning.
+- Flere posteringer på seneste dato med samme oprettelsestid og id'er i forkert rækkefølge giver korrekt slutsaldo.
+- Kontoudtog i begge dateretninger giver samme resultat; tvetydig retning bliver ikke gættet.
+- Genimport bevarer kategorier og antal posteringer, men opdaterer rækkefølgen.
+- En nyere dato vinder over en senere import af ældre posteringer.
+- Nul er en gyldig saldo; manglende saldo erstattes ikke med en ældre saldo.
+- Gamle, uafklarede samme-dags posteringer giver en tydelig besked, ikke et tilfældigt beløb.
+- Overblik og genindlæsning afprøves som indlogget bruger. Testdata oprettes og slettes uden ændringer i brugerens egne posteringer.
 
-## Hvad jeg anbefaler at starte med
-Jeg foreslår at vi går i gang med **Fase 1 + 2**: baggrundsbillede og realistiske 2D-bygninger. Det giver den største visuelle forbedring og kan bruges med det samme. 3D skydes på til senere, når der findes gode data eller et passende værktøj.
+## Tekniske detaljer
+
+- Tilføj nullable import- og rækkefølgefelter på `public.bank_transactions` med en additiv migration. Indekser saldoens sortering.
+- Genbrug den eksisterende CSV-parser i `src/lib/bank-csv.ts`; hold bestemmelse af rækkefølge adskilt og testbar.
+- Bevar dubletnøglen og brugerens kategorisering. Brug en atomisk, caller-scoped import med eksisterende adgangsregler; ingen udvidelse af adgang.
+- Opdater `src/lib/bank-balance.server.ts` og den delte bankimport/-liste i `src/lib/bank.functions.ts`. Saldoens læsning skal stadig være uafhængig af rapporternes og listens sideinddeling.
+- Vis usikker rækkefølge særskilt fra manglende saldo i `src/routes/_authenticated/overblik.tsx`.
+- Udvid de eksisterende banktests med faktiske samme-dags scenarier, ikke kun en kontrol af sorteringsparametre.
+
+## Afgrænsning
+
+Ingen ændring af økonomikategorier, budget, prognose, bogføring eller Dinero-forbindelsen. Kun valg af banksaldo og den importorden, som valget afhænger af.

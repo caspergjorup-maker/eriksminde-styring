@@ -129,7 +129,7 @@ export function AppSidebar({ onNavigate, isAdmin = false }: { onNavigate?: () =>
           </div>
         ))}
       </nav>
-      <div className="p-3 border-t border-sidebar-border">
+      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-sidebar-border">
         {isAdmin && <MobileLoginDialog />}
         <button
           onClick={handleSignOut}

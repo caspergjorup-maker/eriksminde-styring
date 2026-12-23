@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Smartphone } from "lucide-react";
@@ -13,7 +13,7 @@ import { getMobileLogin, setMobileLogin } from "@/lib/mobile-access.functions";
 const key = ["mobile-login"];
 
 /** Where the owner creates the phone account and sets or replaces its password. */
-export function MobileLoginDialog() {
+export function MobileLoginDialog({ trigger }: { trigger?: ReactNode } = {}) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const qc = useQueryClient();
@@ -35,10 +35,12 @@ export function MobileLoginDialog() {
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setPassword(""); }}>
       <DialogTrigger asChild>
-        <button className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-[var(--brand-50)] hover:text-[var(--brand-900)] transition-colors">
-          <Smartphone className="h-4 w-4" />
-          Mobil-login
-        </button>
+        {trigger ?? (
+          <button className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-[var(--brand-50)] hover:text-[var(--brand-900)] transition-colors">
+            <Smartphone className="h-4 w-4" />
+            Mobil-login
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

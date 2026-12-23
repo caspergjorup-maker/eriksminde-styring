@@ -6,9 +6,9 @@
 ## Authentication
 - Return broker OAuth to the public `/auth` page, verify the session after an in-place login, and navigate to `/overblik` only afterward so both popup and full-page logins reach the protected app.
 - Keep one root identity-change subscription and defer router/cache invalidation outside its callback so session updates stay current without re-entering the auth lock or refetching on sign-out.
-- Username logins sign in with an internal address from `usernameToEmail` (`src/lib/access.ts`); such accounts are created and re-keyed only by an admin through `mobile-access.server.ts`, so public sign-up and auto-confirm are never needed for them.
-- The `mobil` role is phone-only: `is_member` excludes it, so every table is closed to it unless its policy checks `has_mobile_access` (only what `/mobil` uses), and the `_authenticated` guard sends it to `/mobil`.
-- Server functions whose data does not pass row-level security (Dinero, files fetched with admin rights) use `requireMember` (`src/lib/member-middleware.ts`), because being signed in is not the same as being a member.
+- Username logins use `usernameToEmail` (`src/lib/access.ts`); only an admin creates them (`mobile-access.server.ts`), so public sign-up is never needed.
+- The `mobil` role is phone-only: `is_member` excludes it, policies for what `/mobil` uses check `has_mobile_access`, and the `_authenticated` guard sends it to `/mobil`.
+- Server functions that bypass row-level security (Dinero, admin file access) use `requireMember`: signed in is not a member.
 
 ## Cadastral data
 - Use `useMapFullscreen` for in-place map expansion to preserve drawings and allow portaled menus.
@@ -16,7 +16,7 @@
 - Both parcel tables and the map use the shared bearer-authenticated request helper; the server verifies the caller and reads app metadata with the user's RLS-scoped client rather than admin access.
 - The field map (`matrikel-map.tsx`, model in `src/lib/map-fields.ts`) draws a field only from its own saved `fields.geometry`; undrawn fields are listed for drawing and a parcel outline is only an editable starting point, so a parcel shared by several fields never fakes their shapes.
 - Aerial tiles come from Datafordeler GeoDanmark Ortofoto through the bearer-authenticated `/api/ortofoto` proxy (`createOrtofotoLayer`) so the Datafordeler key stays server-side; Esri imagery and OSM are the keyless alternatives.
-- Field drawing uses leaflet-geoman (snapping, corner editing) with the map's own undo history, and saving refreshes the `matrikel-data` queries instead of reloading the page.
+- Field drawing uses leaflet-geoman with the map's own undo history; saving refreshes the `matrikel-data` queries, not the page.
 - Validate `fields` ids (and ids that may point at a field, such as document links) with `looseId` from `src/lib/ids.ts`, not zod's strict `uuid()`: the first fields have hand-made ids that strict validation rejects.
 ## Dinero
 - All Dinero calls go through `src/lib/dinero.server.ts` (personal-integration token, org resolved from `/organizations`, never from a stored org id) so auth and error surfacing stay in one place.
@@ -32,7 +32,7 @@
 - Store guide metadata in `farm_guides` and media in the private `farm-guides` bucket; use member-scoped access and signed playback links so farm knowledge is not public.
 - Upload guide media directly from the browser with shared file validation, and keep AI processing opt-in rather than automatic to avoid unexpected usage.
 - Guide AI transcription runs only from the explicit "Lav instruktion med AI" button (gpt-transcribe + gpt-6-astra in `guide-transcribe.server.ts`, 25 MB cap) and fills editable notes; never auto-run.
-- MCP guide tools read, create and update guides through the caller-scoped client; uploads land in the caller's own folder in the `farm-guides` bucket, and guides are never deleted from MCP.
+- MCP guide tools use the caller-scoped client, upload to the caller's own `farm-guides` folder, and never delete guides.
 
 ## Mobile
 - `/mobil` is the phone-first page (full-screen, no sidebar; the `_authenticated` layout skips its chrome for `/mobil*`) and the installed home-screen app's start page via `public/manifest.webmanifest`; keep it manifest-only, no service worker, so previews never serve stale code.

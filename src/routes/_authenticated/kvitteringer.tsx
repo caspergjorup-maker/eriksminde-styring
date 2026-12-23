@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, FileText, ImageOff, Loader2, Plus, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -47,17 +47,29 @@ function Page() {
   const list = useServerFn(listReceipts);
   const create = useServerFn(createReceipt);
   const update = useServerFn(updateReceipt);
+  const remove = useServerFn(deleteReceipt);
   const q = useQuery({ queryKey: receiptsKey, queryFn: () => list() });
   const input = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [marking, setMarking] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const all = q.data ?? [];
   const s = receiptSummary(all);
   const rows = all.filter(r => view === 'alle' || (view === 'uploadet') === r.in_dinero);
   const open = all.find(r => r.id === openId) ?? null;
+  const deleting = all.find(r => r.id === deleteId) ?? null;
   const refresh = () => qc.invalidateQueries({ queryKey: receiptsKey });
+  const deletion = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: async () => {
+      setDeleteId(null);
+      await refresh();
+      toast.success('Kvitteringen er slettet');
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Kvitteringen kunne ikke slettes'),
+  });
 
   async function add(files: File[]) {
     if (files.length === 0) return;
@@ -137,9 +149,11 @@ function Page() {
                 <td className="px-3 py-2">{r.in_dinero
                   ? <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-brand-700"><Check className="size-3.5"/>Ja</span>
                   : <span className="inline-flex items-center rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Nej</span>}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">{r.in_dinero
+                <td className="px-3 py-2 text-right whitespace-nowrap"><div className="flex items-center justify-end gap-2">{r.in_dinero
                   ? <Button variant="ghost" size="sm" disabled={marking === r.id} onClick={() => void mark(r, false)}><Undo2 className="size-4"/>Fortryd</Button>
-                  : <Button variant="outline" size="sm" disabled={marking === r.id} onClick={() => void mark(r, true)}>{marking === r.id ? <Loader2 className="size-4 animate-spin"/> : <Check className="size-4"/>}Markér som uploadet</Button>}</td>
+                  : <Button variant="outline" size="sm" disabled={marking === r.id} onClick={() => void mark(r, true)}>{marking === r.id ? <Loader2 className="size-4 animate-spin"/> : <Check className="size-4"/>}Markér som uploadet</Button>}
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={marking === r.id || deletion.isPending} onClick={() => setDeleteId(r.id)}><Trash2 className="size-4"/>Slet</Button>
+                </div></td>
               </tr>
             ))}</tbody>
           </table>
@@ -147,6 +161,18 @@ function Page() {
 
       <Dialog open={open !== null} onOpenChange={o => { if (!o) setOpenId(null); }}>
         {open && <ReceiptDialog key={open.id} receipt={open} onClose={() => setOpenId(null)} onChanged={refresh}/>}
+      </Dialog>
+      <Dialog open={deleting !== null} onOpenChange={o => { if (!o && !deletion.isPending) setDeleteId(null); }}>
+        {deleting && <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Slet kvittering?</DialogTitle>
+            <DialogDescription>Kvitteringen fra {formatDate(deleting.receipt_date)}{deleting.merchant ? `, ${deleting.merchant}` : ''} og den tilhørende fil slettes. Det kan ikke fortrydes.</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={deletion.isPending} onClick={() => setDeleteId(null)}>Fortryd</Button>
+            <Button variant="destructive" disabled={deletion.isPending} onClick={() => deletion.mutate(deleting.id)}>{deletion.isPending && <Loader2 className="size-4 animate-spin"/>}Ja, slet kvitteringen</Button>
+          </div>
+        </DialogContent>}
       </Dialog>
     </div>
   );

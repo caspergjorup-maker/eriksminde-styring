@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { looseId } from "@/lib/ids";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireMember } from "@/lib/member-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
 export const DOCUMENT_CATEGORIES = [
@@ -105,7 +105,7 @@ const listFilters = z.object({
 });
 
 export const listDocuments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => listFilters.nullable().optional().parse(data ?? {}))
   .handler(async ({ data, context }): Promise<Document[]> => {
     const filters = data ?? {};
@@ -160,7 +160,7 @@ export const listDocuments = createServerFn({ method: "GET" })
   });
 
 export const createDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => documentInput.parse(data))
   .handler(async ({ data, context }): Promise<Document> => {
     const { file_path, ...rest } = data;
@@ -194,7 +194,7 @@ const entityRef = z.object({ entity_type: z.enum(ENTITY_TYPES), entity_id: loose
 
 /** Documents linked to one record (a building, a machine, ...), newest first. */
 export const listEntityDocuments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => entityRef.parse(data))
   .handler(async ({ data, context }): Promise<Document[]> => {
     const { data: rows, error } = await context.supabase
@@ -231,7 +231,7 @@ export const listEntityDocuments = createServerFn({ method: "GET" })
 
 /** Saves an uploaded file as a document already linked to one record. */
 export const createEntityDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) =>
     entityRef
       .extend({
@@ -262,7 +262,7 @@ export const createEntityDocument = createServerFn({ method: "POST" })
   });
 
 export const updateDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).and(documentInput).parse(data))
   .handler(async ({ data, context }): Promise<Document> => {
     const { id, file_path, ...rest } = data;
@@ -303,7 +303,7 @@ export const updateDocument = createServerFn({ method: "POST" })
   });
 
 export const deleteDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     // Load the document first to know the file path, then delete the storage file and the row.
@@ -325,7 +325,7 @@ export const deleteDocument = createServerFn({ method: "POST" })
   });
 
 export const getUploadUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) =>
     z.object({
       filename: z.string().trim().min(1).max(200),
@@ -348,7 +348,7 @@ export const getUploadUrl = createServerFn({ method: "POST" })
   });
 
 export const getSignedDownloadUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => z.object({ documentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }): Promise<{ url: string }> => {
     const { data: doc, error: readError } = await context.supabase
@@ -374,7 +374,7 @@ const linkInput = z.object({
 });
 
 export const addDocumentLink = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => linkInput.parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("document_links").insert(data);
@@ -383,7 +383,7 @@ export const addDocumentLink = createServerFn({ method: "POST" })
   });
 
 export const removeDocumentLink = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("document_links").delete().eq("id", data.id);

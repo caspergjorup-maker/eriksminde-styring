@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireMember } from "@/lib/member-middleware";
 
 export type SiteSettings = {
   id: string;
@@ -15,7 +15,7 @@ export type SiteSettings = {
 const SETTINGS_ID = "00000000-0000-0000-0000-000000000001";
 
 export const getSiteSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .handler(async ({ context }): Promise<SiteSettings> => {
     const { data, error } = await context.supabase
       .from("site_settings")
@@ -40,7 +40,7 @@ export const getSiteSettings = createServerFn({ method: "GET" })
   });
 
 export const updateSiteSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) =>
     z.object({
       map_background_url: z.string().trim().max(2000).nullable().optional(),
@@ -78,7 +78,7 @@ export const updateSiteSettings = createServerFn({ method: "POST" })
   });
 
 export const getMapBackgroundUploadUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) =>
     z.object({ filename: z.string().trim().min(1).max(200) }).parse(d)
   )
@@ -97,7 +97,7 @@ export const getMapBackgroundUploadUrl = createServerFn({ method: "POST" })
   });
 
 export const getMapBackgroundSignedUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) =>
     z.object({ path: z.string().trim().min(1) }).parse(d)
   )

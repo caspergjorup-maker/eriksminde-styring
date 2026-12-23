@@ -51,6 +51,7 @@ function Tile({ icon, title, text, to }: { icon: ReactNode; title: string; text:
 function MobilePage() {
   const { data } = useSuspenseQuery(libraryOptions);
   const { vis } = Route.useSearch();
+  const { mobileOnly } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
@@ -120,7 +121,7 @@ function MobilePage() {
 
   const latest = (receipts.data ?? []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3);
   return <div className="min-h-dvh bg-background flex flex-col pb-[env(safe-area-inset-bottom)]">
-    <header className="bg-primary text-primary-foreground px-4 pt-[env(safe-area-inset-top)]"><div className="h-16 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><div className="min-w-0"><p className="font-serif tracking-[0.2em] text-sm truncate">ERIKSMINDE</p><p className="text-xs opacity-80">Mobil</p></div><Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/overblik"><Monitor className="size-4"/>Fuld app</Link></Button></div></header>
+    <header className="bg-primary text-primary-foreground px-4 pt-[env(safe-area-inset-top)]"><div className="h-16 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><div className="min-w-0"><p className="font-serif tracking-[0.2em] text-sm truncate">ERIKSMINDE</p><p className="text-xs opacity-80">Mobil</p></div>{mobileOnly ? <span/> : <Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/overblik"><Monitor className="size-4"/>Fuld app</Link></Button>}</div></header>
 
     <main className="flex-1 p-4 space-y-6">
       <section className="space-y-2">

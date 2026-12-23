@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireMember } from "@/lib/member-middleware";
 import { dinero, dineroOrg, summarizeEntries, type DineroEntry, type DineroYear } from "@/lib/dinero.server";
 
 export type DineroYearSummary = {
@@ -13,7 +13,7 @@ export type DineroYearSummary = {
 };
 
 export const getDineroYear = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) => z.object({ year: z.number().int() }).parse(d))
   .handler(async ({ data }): Promise<DineroYearSummary> => {
     const org = await dineroOrg();
@@ -32,7 +32,7 @@ export const getDineroYear = createServerFn({ method: "GET" })
   });
 
 export const getDineroBank = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .handler(async () => {
     const org = await dineroOrg();
     const deposit = await dinero<{ AccountNumber: number; Name: string }[]>("/accounts/deposit");
@@ -75,7 +75,7 @@ async function ensureDineroContact(c: { name: string; cvr: string | null; email:
 }
 
 export const syncContactsToDinero = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) => z.object({ kind: z.enum(["customers", "suppliers"]) }).parse(d))
   .handler(async ({ data, context }) => {
     let q = context.supabase.from("contacts").select("name, cvr, email, phone, address, type");
@@ -118,7 +118,7 @@ export type InvoiceDraft = {
 };
 
 export const listInvoiceDrafts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .handler(async ({ context }): Promise<InvoiceDraft[]> => {
     const { data, error } = await context.supabase
       .from("invoices")
@@ -139,7 +139,7 @@ const draftInput = z.object({
 });
 
 export const createInvoiceDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) => draftInput.parse(d))
   .handler(async ({ data, context }) => {
     // Firmaet har kun momsfri salgskonto (1050) i Dinero.
@@ -154,7 +154,7 @@ export const createInvoiceDraft = createServerFn({ method: "POST" })
   });
 
 export const deleteInvoiceDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("invoices").delete().eq("id", data.id).is("dinero_invoice_id", null);
@@ -163,7 +163,7 @@ export const deleteInvoiceDraft = createServerFn({ method: "POST" })
   });
 
 export const exportInvoiceToDinero = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireMember])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: inv, error } = await context.supabase

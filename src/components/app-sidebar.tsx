@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
+import { MobileLoginDialog } from "./mobile-login-dialog";
 import { supabase } from "@/integrations/supabase/client";
 
 type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }> };
@@ -83,7 +84,7 @@ const sections: Section[] = [
   },
 ];
 
-export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function AppSidebar({ onNavigate, isAdmin = false }: { onNavigate?: () => void; isAdmin?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   async function handleSignOut() {
@@ -129,6 +130,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="p-3 border-t border-sidebar-border">
+        {isAdmin && <MobileLoginDialog />}
         <button
           onClick={handleSignOut}
           className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-[var(--brand-50)] hover:text-[var(--brand-900)] transition-colors"

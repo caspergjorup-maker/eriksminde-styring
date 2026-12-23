@@ -127,6 +127,20 @@
       "when": 1797779745946,
       "tag": "0017_bank_statement_order",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798033273714,
+      "tag": "0018_app_role_mobil",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798033313282,
+      "tag": "0019_mobile_role_access",
+      "breakpoints": true
     }
   ]
 }

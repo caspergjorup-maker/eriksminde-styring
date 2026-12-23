@@ -4,13 +4,24 @@ import { Menu, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/app-sidebar";
+import { isMobileOnly, mobileOnlyMayOpen } from "@/lib/access";
+import { fetchMyRoles } from "@/lib/my-roles";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context, location }) => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+    const user = data.user;
+    const roles = await context.queryClient.fetchQuery({
+      queryKey: ["my-roles", user.id],
+      queryFn: () => fetchMyRoles(user.id),
+      staleTime: 5 * 60_000,
+    });
+    // Phone-only accounts never see the full app; the database refuses its data to them as well.
+    const mobileOnly = isMobileOnly(roles);
+    if (mobileOnly && !mobileOnlyMayOpen(location.pathname)) throw redirect({ to: "/mobil" });
+    return { user, mobileOnly, isAdmin: roles.includes("admin") };
   },
   component: AuthenticatedLayout,
 });
@@ -18,6 +29,7 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { isAdmin } = Route.useRouteContext();
 
   // The dedicated phone page brings its own full-screen layout.
   if (pathname.startsWith("/mobil")) return <Outlet />;
@@ -26,7 +38,7 @@ function AuthenticatedLayout() {
     <div className="min-h-screen flex w-full bg-background">
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
-        <AppSidebar />
+        <AppSidebar isAdmin={isAdmin} />
       </div>
 
       {/* Mobile sidebar */}
@@ -37,7 +49,7 @@ function AuthenticatedLayout() {
             onClick={() => setMobileOpen(false)}
           />
           <div className="absolute inset-y-0 left-0">
-            <AppSidebar onNavigate={() => setMobileOpen(false)} />
+            <AppSidebar isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
       )}

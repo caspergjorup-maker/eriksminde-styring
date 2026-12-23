@@ -1986,6 +1986,7 @@ export type Database = {
     }
     Functions: {
       geojson_area_ha: { Args: { geom: Json }; Returns: number }
+      has_mobile_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2012,7 +2013,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "member"
+      app_role: "admin" | "member" | "mobil"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2140,7 +2141,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "member"],
+      app_role: ["admin", "member", "mobil"],
     },
   },
 } as const

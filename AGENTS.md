@@ -6,6 +6,9 @@
 ## Authentication
 - Return broker OAuth to the public `/auth` page, verify the session after an in-place login, and navigate to `/overblik` only afterward so both popup and full-page logins reach the protected app.
 - Keep one root identity-change subscription and defer router/cache invalidation outside its callback so session updates stay current without re-entering the auth lock or refetching on sign-out.
+- Username logins sign in with an internal address from `usernameToEmail` (`src/lib/access.ts`); such accounts are created and re-keyed only by an admin through `mobile-access.server.ts`, so public sign-up and auto-confirm are never needed for them.
+- The `mobil` role is phone-only: `is_member` excludes it, so every table is closed to it unless its policy checks `has_mobile_access` (only what `/mobil` uses), and the `_authenticated` guard sends it to `/mobil`.
+- Server functions whose data does not pass row-level security (Dinero, files fetched with admin rights) use `requireMember` (`src/lib/member-middleware.ts`), because being signed in is not the same as being a member.
 
 ## Cadastral data
 - Use `useMapFullscreen` for in-place map expansion to preserve drawings and allow portaled menus.

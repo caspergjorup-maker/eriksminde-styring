@@ -33,20 +33,26 @@ import createForestParcel from "./tools/create-forest-parcel";
 import updateForestParcel from "./tools/update-forest-parcel";
 import createForestActivity from "./tools/create-forest-activity";
 import updateForestActivity from "./tools/update-forest-activity";
+import readFirewoodPhoto from "./tools/read-firewood-photo";
+import createFirewoodStack from "./tools/create-firewood-stack";
+import updateFirewoodStack from "./tools/update-firewood-stack";
 
 const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
 
 export default defineMcp({
   name: "eriksminde-farm-hub",
   title: "Eriksminde Farm Hub",
-  version: "0.9.0",
+  version: "0.10.0",
   instructions:
-    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs, opret og ret aftaler i contracts (jord, bygninger og jagt samles her; udeladte felter bevares ved rettelser, null fjerner valgfrie oplysninger; aftaler ændrer ikke automatisk budget eller fakturaer; de gamle aftaletabeller bruges ikke længere); læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); opret og ret skovparceller og skovaktiviteter (field_id kobler en skovparcel til en mark med use_type skov; marker af typen skov får automatisk en skovparcel); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Der findes ingen sletteværktøjer. Beløb er i DKK.",
+    "Værktøjer til Eriksmindes gårdstyring: hent gårdoverblik; læs, opret og ret aftaler i contracts (jord, bygninger og jagt samles her; udeladte felter bevares ved rettelser, null fjerner valgfrie oplysninger; aftaler ændrer ikke automatisk budget eller fakturaer; de gamle aftaletabeller bruges ikke længere); læs marker, matrikler, bygninger, budget, lån, halm, opgaver og kontakter; opret og opdatér opgaver, vedligehold, bygninger, kontakter, halmbevægelser og fakturakladder; ret budgetter og opret og ret budgetlinjer og lån (kan ikke slettes); opret og ret skovparceller og skovaktiviteter (field_id kobler en skovparcel til en mark med use_type skov; marker af typen skov får automatisk en skovparcel); søg, læs, opret og opdatér dokumenter i dokumentbiblioteket; søg, læs, opret og ret vejledninger i Vidensbanken med instruktionstekst og valgfrit foto eller video. Videoer transskriberes ikke automatisk. Læs brændestabler og deres billeder med 10-minutters downloadlink; opret og ret stabler (udeladte felter og billeder bevares). Der findes ingen sletteværktøjer. Beløb er i DKK.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
   }),
   tools: [
+    readFirewoodPhoto,
+    createFirewoodStack,
+    updateFirewoodStack,
     createContract,
     updateContract,
     farmOverview,

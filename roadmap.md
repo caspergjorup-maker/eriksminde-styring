@@ -104,6 +104,12 @@
 - [x] Brændestabel på mobilforsiden: billede, bygning og rummeter, gem med ét tryk
 - [x] Claude kan læse stablerne; tests og afprøvning på telefon- og computerstørrelse
 
+# MCP: brændestabler
+
+- [x] Tre værktøjer: læs billede med 10-minutters link, opret stabel og ret kun angivne felter
+- [x] Tests af billeder, delvise rettelser og afviste handlinger
+- [x] Generér MCP-værktøjslisten og kontrollér ændringerne
+
 # Banksaldo og rækkefølge i kontoudtog
 
 - [x] Gem rækkefølge og import samlet; genimport bevarer kategorier og undgår dubletter

@@ -12,10 +12,226 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
+      {
+        "name": "read_firewood_photo",
+        "title": "Læs billede af brændestabel",
+        "description": "Hent stablens metadata og billede som billedindhold samt et downloadlink, der virker i 10 minutter. Store billeder returneres kun som link, ligesom read_document.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "description": "Stablens UUID i firewood_stacks."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_firewood_stack",
+        "title": "Opret brændestabel",
+        "description": "Opret en brændestabel med navn, bygning, placering, træsort, rummeter, status, kløvningsår og note. wood_type: boeg, eg, ask, birk, naal, blandet, andet. status: toerrer, klar, opbrugt. Alle felter er valgfrie som i appen.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "default": "",
+              "type": "string",
+              "maxLength": 120
+            },
+            "building_id": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "location_note": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            },
+            "wood_type": {
+              "default": "blandet",
+              "type": "string",
+              "enum": [
+                "boeg",
+                "eg",
+                "ask",
+                "birk",
+                "naal",
+                "blandet",
+                "andet"
+              ]
+            },
+            "volume_rm": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "default": "toerrer",
+              "type": "string",
+              "enum": [
+                "toerrer",
+                "klar",
+                "opbrugt"
+              ]
+            },
+            "split_year": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1990,
+                  "maximum": 2100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_firewood_stack",
+        "title": "Ret brændestabel",
+        "description": "Ret navn, bygning, placering, træsort, rummeter, status, kløvningsår og note på en brændestabel. Udeladte felter og billedet bevares. null fjerner building_id, volume_rm eller split_year; tom tekst rydder tekstfelter. wood_type: boeg, eg, ask, birk, naal, blandet, andet. status: toerrer, klar, opbrugt.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "building_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "location_note": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "wood_type": {
+              "type": "string",
+              "enum": [
+                "boeg",
+                "eg",
+                "ask",
+                "birk",
+                "naal",
+                "blandet",
+                "andet"
+              ]
+            },
+            "volume_rm": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "toerrer",
+                "klar",
+                "opbrugt"
+              ]
+            },
+            "split_year": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1990,
+                  "maximum": 2100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
       {
         "name": "create_contract",
         "title": "Opret aftale",

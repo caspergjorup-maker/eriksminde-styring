@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isMobileOnly, mobileOnlyMayOpen, normalizeUsername, usernameToEmail } from "./access";
+import { isMobileOnly, MOBILE_CODE_MIN, mobileAuthPassword, mobileOnlyMayOpen, normalizeUsername, usernameToEmail } from "./access";
 
 describe("phone-only access", () => {
   it("limits someone with only the phone role to the phone page", () => {
@@ -31,5 +31,13 @@ describe("username sign-in", () => {
     expect(usernameToEmail("k")).toBeNull();
     expect(usernameToEmail("kristian@example.com")).toBeNull();
     expect(usernameToEmail("far og mor")).toBeNull();
+  });
+
+  it("allows 4-character phone codes and expands them for auth", () => {
+    expect(MOBILE_CODE_MIN).toBe(4);
+    const wrapped = mobileAuthPassword("1234");
+    expect(wrapped.length).toBeGreaterThanOrEqual(8);
+    expect(wrapped).toBe(mobileAuthPassword("1234"));
+    expect(wrapped).not.toBe(mobileAuthPassword("5678"));
   });
 });

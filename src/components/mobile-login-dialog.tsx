@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MOBILE_CODE_MAX, MOBILE_CODE_MIN } from "@/lib/access";
 import { getMobileLogin, setMobileLogin } from "@/lib/mobile-access.functions";
 
 const key = ["mobile-login"];
@@ -30,7 +31,7 @@ export function MobileLoginDialog({ trigger }: { trigger?: ReactNode } = {}) {
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Mobil-login kunne ikke gemmes."),
   });
-  const tooShort = password.length < 8;
+  const tooShort = password.length < MOBILE_CODE_MIN;
 
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setPassword(""); }}>
@@ -62,8 +63,8 @@ export function MobileLoginDialog({ trigger }: { trigger?: ReactNode } = {}) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="mobile-login-password">{status.data?.exists ? "Ny kode" : "Kode"}</Label>
-            <Input id="mobile-login-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={72} />
-            <p className="text-xs text-muted-foreground">Mindst 8 tegn. Koden vises ikke igen, når den er gemt.</p>
+            <Input id="mobile-login-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={MOBILE_CODE_MAX} />
+            <p className="text-xs text-muted-foreground">Mindst {MOBILE_CODE_MIN} tegn. Koden vises ikke igen, når den er gemt.</p>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={tooShort || mutation.isPending}>

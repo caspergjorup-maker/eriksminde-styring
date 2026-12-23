@@ -6,7 +6,7 @@ import { EriksmindeLogo } from "@/components/eriksminde-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { usernameToEmail } from "@/lib/access";
+import { mobileAuthPassword, usernameToEmail } from "@/lib/access";
 import { lovable } from "@/integrations/lovable";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
@@ -49,7 +49,10 @@ function AuthPage() {
     }
     setLoading(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password: mobileAuthPassword(password),
+      });
       if (signInError) throw new Error("Forkert brugernavn eller kode.");
       // The protected app sends phone-only accounts on to the phone page.
       await go();

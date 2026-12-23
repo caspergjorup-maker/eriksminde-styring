@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import { MOBILE_ROLE, MOBILE_USERNAME, usernameDisplayName, usernameToEmail } from "./access";
+import { MOBILE_ROLE, MOBILE_USERNAME, mobileAuthPassword, usernameDisplayName, usernameToEmail } from "./access";
 
 function mobileEmail(): string {
   const email = usernameToEmail(MOBILE_USERNAME);
@@ -31,13 +31,14 @@ export async function saveMobileLogin(password: string): Promise<{ created: bool
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   let userId = await findMobileUserId(supabaseAdmin);
   const created = userId === null;
+  const authPassword = mobileAuthPassword(password);
   if (userId) {
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password });
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password: authPassword });
     if (error) throw new Error(passwordMessage(error.message));
   } else {
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: mobileEmail(),
-      password,
+      password: authPassword,
       email_confirm: true,
       user_metadata: { full_name: usernameDisplayName(MOBILE_USERNAME) },
     });

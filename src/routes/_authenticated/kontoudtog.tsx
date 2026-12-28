@@ -1,23 +1,35 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { categorizeBankTransaction, getBankStatementBalance, importBankCsv, listBankTransactions, type BankTx } from "@/lib/bank.functions";
 import type { BankKind } from "@/lib/bank-csv";
-import { categoriesFor, categoryLabel, isCategoryFor } from "@/lib/finance-categories";
+import { bankTransactionYears, filterBankTransactions } from "@/lib/bank-filters";
+import { categoriesFor, categoryKey, FINANCE_CATEGORIES, isCategoryFor } from "@/lib/finance-categories";
 import { formatDKK } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const searchSchema = z.object({
+  q: z.string().default("").catch(""),
+  kind: z.string().default("all").catch("all"),
+  category: z.string().default("all").catch("all"),
+  year: z.string().default("all").catch("all"),
+  status: z.string().default("all").catch("all"),
+});
+
 export const Route = createFileRoute("/_authenticated/kontoudtog")({
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
       { title: "Kontoudtog — Eriksminde" },
-      { name: "description", content: "Indlæs kontoudtog fra banken og kategoriser posteringerne." },
+      { name: "description", content: "Indlæs kontoudtog fra banken, ret kategorier direkte og filtrér posteringerne." },
       { property: "og:title", content: "Kontoudtog — Eriksminde" },
-      { property: "og:description", content: "Indlæs kontoudtog fra banken og kategoriser posteringerne." },
+      { property: "og:description", content: "Indlæs kontoudtog fra banken, ret kategorier direkte og filtrér posteringerne." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -26,9 +38,12 @@ export const Route = createFileRoute("/_authenticated/kontoudtog")({
 });
 
 const KIND_LABEL: Record<BankKind, string> = { income: "Indtægt", expense: "Udgift", capital: "Kapital (ikke drift)" };
+const KINDS = Object.keys(KIND_LABEL) as BankKind[];
 
 function Page() {
   const qc = useQueryClient();
+  const navigate = Route.useNavigate();
+  const search = Route.useSearch();
   const list = useServerFn(listBankTransactions);
   const imp = useServerFn(importBankCsv);
   const fetchBalance = useServerFn(getBankStatementBalance);
@@ -49,9 +64,20 @@ function Page() {
   });
 
   const rows = q.data ?? [];
-  const unknown = rows.filter((r) => !r.kind);
-  const known = rows.filter((r) => r.kind);
   const saldo = balance.data;
+  const filteredRows = useMemo(() => filterBankTransactions(rows, search), [rows, search]);
+  const years = useMemo(() => bankTransactionYears(rows), [rows]);
+  const kindFilter = KINDS.includes(search.kind as BankKind) ? search.kind as BankKind : "all";
+  const filterCategories = kindFilter === "all" ? FINANCE_CATEGORIES : categoriesFor(kindFilter);
+  const yearOptions = search.year !== "all" && !years.includes(search.year) ? [search.year, ...years] : years;
+  const hasFilters = search.q !== "" || search.kind !== "all" || search.category !== "all" || search.year !== "all" || search.status !== "all";
+  const missingCount = rows.filter((row) => !row.kind || !row.category).length;
+
+  const clearFilters = () => navigate({
+    to: ".",
+    replace: true,
+    search: { q: "", kind: "all", category: "all", year: "all", status: "all" },
+  });
 
   return (
     <div className="px-6 py-6 w-full mx-auto space-y-6">
@@ -59,7 +85,7 @@ function Page() {
         <div>
           <h1 className="text-2xl font-semibold text-[var(--brand-900)]">Kontoudtog</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Indlæs CSV fra netbanken. Kendte posteringer kategoriseres automatisk; nye spørger appen om.
+            Ret type og kategori direkte i tabellen. Appen husker dit valg til lignende posteringer.
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -80,16 +106,67 @@ function Page() {
         </div>
       </div>
 
-      {unknown.length > 0 && (
-        <div className="bg-card border border-amber-300 rounded-xl p-4 space-y-2">
-          <h2 className="font-semibold">Hvor hører disse til? ({unknown.length})</h2>
-          <p className="text-xs text-muted-foreground">Appen husker dit valg til næste gang samme tekst dukker op.</p>
-          {unknown.map((r) => <CategorizeRow key={r.id} tx={r} />)}
+      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+          <div className="space-y-1 xl:col-span-2">
+            <label htmlFor="bank-search" className="text-xs font-medium text-muted-foreground">Søg i tekst</label>
+            <Input
+              id="bank-search"
+              value={search.q}
+              onChange={(e) => navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, q: e.target.value }) })}
+              placeholder="Fx elværket eller husleje"
+            />
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">Type</span>
+            <Select value={search.kind} onValueChange={(value) => navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, kind: value, category: "all" }) })}>
+              <SelectTrigger aria-label="Filtrér efter type" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle typer</SelectItem>
+                {KINDS.map((kind) => <SelectItem key={kind} value={kind}>{KIND_LABEL[kind]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">Kategori</span>
+            <Select value={search.category} onValueChange={(value) => navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, category: value }) })}>
+              <SelectTrigger aria-label="Filtrér efter kategori" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle kategorier</SelectItem>
+                {filterCategories.map((category) => <SelectItem key={category.key} value={category.key}>{category.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">År</span>
+            <Select value={search.year} onValueChange={(value) => navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, year: value }) })}>
+              <SelectTrigger aria-label="Filtrér efter år" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle år</SelectItem>
+                {yearOptions.map((year) => <SelectItem key={year} value={year}>{year}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">Kategorisering</span>
+            <Select value={search.status} onValueChange={(value) => navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, status: value }) })}>
+              <SelectTrigger aria-label="Filtrér efter kategorisering" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Alle</SelectItem>
+                <SelectItem value="missing">Mangler kategori</SelectItem>
+                <SelectItem value="categorized">Kategoriseret</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-      )}
+        <div className="flex items-center justify-between gap-3 flex-wrap text-xs text-muted-foreground">
+          <span>Viser {filteredRows.length} af {rows.length} posteringer{missingCount > 0 ? ` · ${missingCount} mangler kategori` : ""}</span>
+          {hasFilters && <Button variant="ghost" size="sm" onClick={clearFilters}>Nulstil filtre</Button>}
+        </div>
+      </div>
 
       <div className="bg-card border border-border rounded-xl overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
+        <table className="w-full min-w-[1080px] text-sm tabular-nums">
           <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-3 py-2 text-left">Dato</th><th className="px-3 py-2 text-left">Tekst</th>
@@ -98,18 +175,15 @@ function Page() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {known.map((r) => (
-              <tr key={r.id}>
-                <td className="px-3 py-2">{r.booked_date.split("-").reverse().join(".")}</td>
-                <td className="px-3 py-2">{r.text}</td>
-                <td className="px-3 py-2 text-muted-foreground">{r.kind ? KIND_LABEL[r.kind] : ""}</td>
-                <td className="px-3 py-2 text-muted-foreground">{r.kind ? categoryLabel(r.category) : ""}</td>
-                <td className={`px-3 py-2 text-right ${r.amount < 0 ? "text-destructive" : ""}`}>{formatDKK(r.amount)}</td>
-                <td className="px-3 py-2 text-right">{r.balance != null ? formatDKK(r.balance) : ""}</td>
-              </tr>
-            ))}
+            {filteredRows.map((row) => <TransactionRow key={row.id} tx={row} />)}
+            {q.isLoading && (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Indlæser kontoudtog…</td></tr>
+            )}
             {rows.length === 0 && !q.isLoading && (
               <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer endnu.</td></tr>
+            )}
+            {rows.length > 0 && filteredRows.length === 0 && (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer matcher filtrene.</td></tr>
             )}
           </tbody>
         </table>
@@ -118,45 +192,71 @@ function Page() {
   );
 }
 
-function CategorizeRow({ tx }: { tx: BankTx }) {
+type Draft = { kind: BankKind; category: string };
+
+function TransactionRow({ tx }: { tx: BankTx }) {
   const qc = useQueryClient();
   const cat = useServerFn(categorizeBankTransaction);
-  const [kind, setKind] = useState<BankKind>(tx.amount >= 0 ? "income" : "expense");
-  const [category, setCategory] = useState<string>("");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const savedKind = tx.kind ?? (tx.amount >= 0 ? "income" : "expense");
+  const savedCategory = tx.category ? categoryKey(tx.category) : "";
+  const kind = draft?.kind ?? savedKind;
+  const category = draft?.category ?? savedCategory;
   const m = useMutation({
-    mutationFn: () => cat({ data: { id: tx.id, kind, category, remember: true } }),
+    mutationFn: (next: Draft) => cat({ data: { id: tx.id, kind: next.kind, category: next.category, remember: true } }),
     onSuccess: (r) => {
-      if (r.alsoUpdated) toast.success(`Også anvendt på ${r.alsoUpdated} andre posteringer`);
+      toast.success(r.alsoUpdated ? `Gemt – også anvendt på ${r.alsoUpdated} andre posteringer` : "Posteringen er opdateret");
       qc.invalidateQueries({ queryKey: ["bank-tx"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  useEffect(() => {
+    if (draft && tx.kind === draft.kind && savedCategory === draft.category) setDraft(null);
+  }, [tx.kind, savedCategory, draft]);
+
+  const save = (nextKind: BankKind, nextCategory: string) => {
+    if (!nextCategory || !isCategoryFor(nextKind, nextCategory)) return;
+    m.mutate({ kind: nextKind, category: nextCategory });
+  };
+
+  const changeKind = (value: string) => {
+    const nextKind = value as BankKind;
+    const nextCategory = category && isCategoryFor(nextKind, category) ? category : "";
+    setDraft({ kind: nextKind, category: nextCategory });
+    if (nextCategory) save(nextKind, nextCategory);
+  };
+
+  const changeCategory = (value: string) => {
+    setDraft({ kind, category: value });
+    save(kind, value);
+  };
+
   return (
-    <div className="flex items-center gap-3 flex-wrap border-t border-border pt-2">
-      <span className="w-24 text-sm">{tx.booked_date.split("-").reverse().join(".")}</span>
-      <span className="flex-1 min-w-48 text-sm">{tx.text}</span>
-      <span className={`w-32 text-right text-sm tabular-nums ${tx.amount < 0 ? "text-destructive" : ""}`}>{formatDKK(tx.amount)}</span>
-      <Select
-        value={kind}
-        onValueChange={(v) => {
-          const next = v as BankKind;
-          setKind(next);
-          // Kategorierne følger typen, så et valg der ikke passer længere, ryddes.
-          if (category && !isCategoryFor(next, category)) setCategory("");
-        }}
-      >
-        <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {(Object.keys(KIND_LABEL) as BankKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Select value={category} onValueChange={setCategory}>
-        <SelectTrigger className="w-52"><SelectValue placeholder="Vælg kategori" /></SelectTrigger>
-        <SelectContent>
-          {categoriesFor(kind).map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Button size="sm" disabled={!category || m.isPending} onClick={() => m.mutate()}>Gem</Button>
-    </div>
+    <tr>
+      <td className="px-3 py-2 whitespace-nowrap">{tx.booked_date.split("-").reverse().join(".")}</td>
+      <td className="px-3 py-2 min-w-56">{tx.text}</td>
+      <td className="px-3 py-2">
+        <Select value={kind} onValueChange={changeKind} disabled={m.isPending}>
+          <SelectTrigger aria-label={`Type for ${tx.text}`} className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {KINDS.map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex items-center gap-2">
+          <Select value={category || undefined} onValueChange={changeCategory} disabled={m.isPending}>
+            <SelectTrigger aria-label={`Kategori for ${tx.text}`} className="w-56"><SelectValue placeholder="Vælg kategori" /></SelectTrigger>
+            <SelectContent>
+              {categoriesFor(kind).map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {m.isPending && <span className="text-xs text-muted-foreground whitespace-nowrap">Gemmer…</span>}
+        </div>
+      </td>
+      <td className={`px-3 py-2 text-right whitespace-nowrap ${tx.amount < 0 ? "text-destructive" : ""}`}>{formatDKK(tx.amount)}</td>
+      <td className="px-3 py-2 text-right whitespace-nowrap">{tx.balance != null ? formatDKK(tx.balance) : ""}</td>
+    </tr>
   );
 }

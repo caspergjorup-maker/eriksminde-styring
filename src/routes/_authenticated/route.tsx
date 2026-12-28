@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Menu, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -26,30 +26,10 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-const SIDEBAR_COLLAPSED_KEY = "eriksminde-sidebar-collapsed";
-
 function AuthenticatedLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  // The menu starts as a narrow icon rail so the pages get the whole width.
-  const [collapsed, setCollapsed] = useState(true);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { isAdmin } = Route.useRouteContext();
-
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "0") setCollapsed(false);
-    } catch {
-      /* A blocked storage still gets the default narrow menu. */
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
-    } catch {
-      /* Nothing to remember when storage is blocked. */
-    }
-  }, [collapsed]);
 
   // The dedicated phone page brings its own full-screen layout.
   if (pathname.startsWith("/mobil")) return <Outlet />;
@@ -58,7 +38,7 @@ function AuthenticatedLayout() {
     <div className="min-h-screen flex w-full bg-background">
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
-        <AppSidebar isAdmin={isAdmin} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
+        <AppSidebar isAdmin={isAdmin} />
       </div>
 
       {/* Mobile sidebar */}

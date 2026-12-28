@@ -31,13 +31,18 @@ function Page() {
   const all = d.budgets.map((b) => ({ year: b.year, f: forecast(b.year, b.lines, b.loans, d.txs) }));
   const f = all.find((x) => x.year === year)?.f ?? null;
 
+  const withExtra = (rows: NonNullable<typeof f>["income"]) => rows.map((r) => ({ ...r, extra: [r.budget, r.diff] }));
   const blocks: MonthTableBlock[] = f
     ? [
-        { key: "income", title: "Indtægter", rows: f.income },
-        { key: "expenses", title: "Udgifter inkl. lån", rows: f.expenses },
-        { key: "result", label: "Forventet resultat", values: f.result, result: true },
-        { key: "budget", label: "Budgetteret resultat", values: f.budgetResult },
-        { key: "diff", label: "Afvigelse fra budget", values: f.diff, signed: true },
+        { key: "income", title: "Indtægter", rows: withExtra(f.income), note: "Ingen indtægter i kontoudtog eller budget" },
+        { key: "expenses", title: "Udgifter", rows: withExtra(f.expenses), note: "Ingen udgifter i kontoudtog eller budget" },
+        {
+          key: "result",
+          label: "Resultat",
+          values: f.result,
+          result: true,
+          extra: [sum(f.budgetResult), sum(f.diff)],
+        },
       ]
     : [];
   const covered = f && f.through > 0 ? `Faktiske tal til og med ${MONTHS[f.through - 1]?.toLowerCase()}` : null;
@@ -81,9 +86,18 @@ function Page() {
               {covered ? `${covered} · budget for resten` : "Hele året er budgettal — der er ingen kontoudtog for året endnu"}
             </p>
           </div>
-          <MonthTable ariaLabel={`Prognose ${year}`} firstColumn="Kategori" blocks={blocks} actualThrough={f.through} />
+          <MonthTable
+            ariaLabel={`Prognose ${year}`}
+            firstColumn="Kategori"
+            blocks={blocks}
+            extraHeads={["Budget", "Afvigelse"]}
+            signedExtra={1}
+            actualThrough={f.through}
+          />
           <p className="text-xs text-muted-foreground">
-            En måned regnes som faktisk, når der er indlæst kontoudtog, som rækker ud over månedens sidste dag.
+            Budget er hele årets budget. Afvigelse er grøn, når året ser ud til at ende bedre end budgettet. Låneydelser
+            indgår i Finansiering og lån. En måned regnes som faktisk, når der er indlæst kontoudtog, som rækker ud over
+            månedens sidste dag.
           </p>
 
           <section className="space-y-3">

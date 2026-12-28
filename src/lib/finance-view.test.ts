@@ -86,6 +86,18 @@ describe("prognose", () => {
     expect(sum(f.budgetResult)).toBeCloseTo(12000 - 2400 - 12000);
     expect(f.actualToDate).toBe(4200);
   });
+  it("sætter årets budget og afvigelsen på hver kategori", () => {
+    const f = forecast(2027, [line("income", "jagtleje", 12000), line("expense", "andet", 2400)], [loan], txs);
+    // Jagtleje: 5000 faktisk + 10 × 1000 budget = 15000 mod 12000 i budget.
+    expect(f.income[0]?.budget).toBeCloseTo(12000);
+    expect(f.income[0]?.diff).toBeCloseTo(3000);
+    // Andet: 800 faktisk + 10 × 200 budget = 2800 mod 2400 – en merudgift er en negativ afvigelse.
+    const andet = f.expenses.find((r) => r.key === "andet");
+    expect(andet?.budget).toBeCloseTo(2400);
+    expect(andet?.diff).toBeCloseTo(-400);
+    const all = [...f.income, ...f.expenses];
+    expect(sum(all.map((r) => r.diff))).toBeCloseTo(sum(f.diff));
+  });
 });
 
 describe("likviditet", () => {
@@ -107,6 +119,9 @@ describe("likviditet", () => {
     expect(y26?.closing[9]).toBe(100500);
     // Lån tæller kun november og december i 2026.
     expect(y26?.end).toBe(98500);
+    // Låneydelserne står under Finansiering og lån sammen med de øvrige udgifter.
+    expect(y26?.expenses.map((r) => r.label)).toEqual(["Finansiering og lån"]);
+    expect(sum(y26?.expenses[0]?.values ?? [])).toBe(2000);
     expect(y27?.opening).toBe(98500);
     expect(y27?.closing[11]).toBeCloseTo(110500);
   });

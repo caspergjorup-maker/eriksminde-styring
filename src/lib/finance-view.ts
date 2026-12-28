@@ -127,14 +127,16 @@ export function forecast(year: number, lines: BudgetLine[], loans: BudgetLoan[],
   const b = budgetRows(year, lines, loans);
   const a = actualRows(year, txs);
   const budgetExpenses = budgetExpenseRows(year, lines, loans);
-  const mix = (budget: MonthRow[], actual: MonthRow[]): MonthRow[] =>
-    compareRows(actual, budget, 1).map(({ key, label }) => {
+  // Hver række får årets budget og afvigelsen med, så Prognose kan vise de samme to kolonner som Faktisk.
+  const mix = (budget: MonthRow[], actual: MonthRow[], better: 1 | -1): ComparedRow[] =>
+    compareRows(actual, budget, better).map(({ key, label, budget: budgetTotal }) => {
       const av = actual.find((r) => r.key === key)?.values ?? zeros();
       const bv = budget.find((r) => r.key === key)?.values ?? zeros();
-      return { key, label, values: MONTHS.map((_, m) => (m < through ? (av[m] ?? 0) : (bv[m] ?? 0))) };
+      const values = MONTHS.map((_, m) => (m < through ? (av[m] ?? 0) : (bv[m] ?? 0)));
+      return { key, label, values, budget: budgetTotal, diff: better * (sum(values) - budgetTotal) };
     });
-  const income = mix(b.income, a.income);
-  const expenses = mix(budgetExpenses, a.expenses);
+  const income = mix(b.income, a.income, 1);
+  const expenses = mix(budgetExpenses, a.expenses, -1);
   const incomeTotal = sumRows(income);
   const expenseTotal = sumRows(expenses);
   const result = MONTHS.map((_, m) => (incomeTotal[m] ?? 0) - (expenseTotal[m] ?? 0));
@@ -164,15 +166,13 @@ export function liquidityYears(budgets: YearBudget[], txs: FinanceTx[], opening:
       const first = liquidityFirstMonth(year);
       const mask = (rows: MonthRow[]): MonthRow[] =>
         rows.map((r) => ({ ...r, values: r.values.map((v, m) => (m < first ? 0 : v)) }));
-      const b = budgetRows(year, lines, loans);
-      const income = mask(b.income);
-      const expenses = mask(b.expenses);
-      const loanRows = mask(b.loans);
+      const income = mask(budgetRows(year, lines, loans).income);
+      // Låneydelserne ligger under Finansiering og lån, som på Budget, Faktisk og Prognose.
+      const expenses = mask(budgetExpenseRows(year, lines, loans));
       const capital = capitalByMonth(year, txs).map((v, m) => (m < first ? 0 : v));
       const inc = sumRows(income);
       const exp = sumRows(expenses);
-      const lo = sumRows(loanRows);
-      const net = MONTHS.map((_, m) => (inc[m] ?? 0) - (exp[m] ?? 0) - (lo[m] ?? 0) + (capital[m] ?? 0));
+      const net = MONTHS.map((_, m) => (inc[m] ?? 0) - (exp[m] ?? 0) + (capital[m] ?? 0));
       const yearOpening = run;
       const closing = net.map((n, m) => (m < first ? null : (run += n)));
       const balances = closing.filter((v): v is number => v !== null);
@@ -182,7 +182,6 @@ export function liquidityYears(budgets: YearBudget[], txs: FinanceTx[], opening:
         opening: yearOpening,
         income,
         expenses,
-        loans: loanRows,
         capital,
         net: net.map((n, m) => (m < first ? null : n)),
         closing,

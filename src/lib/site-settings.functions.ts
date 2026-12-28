@@ -77,6 +77,49 @@ export const updateSiteSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Startbeløbet på Likviditet gemmes her, så det ikke skal tastes igen efter en genindlæsning. */
+export const getLiquidityOpening = createServerFn({ method: "GET" })
+  .middleware([requireMember])
+  .handler(async ({ context }): Promise<number> => {
+    const { data, error } = await context.supabase
+      .from("site_settings")
+      .select("liquidity_opening_balance")
+      .order("id")
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return Number(data?.liquidity_opening_balance ?? 0);
+  });
+
+export const setLiquidityOpening = createServerFn({ method: "POST" })
+  .middleware([requireMember])
+  .inputValidator((d: unknown) =>
+    z.object({ amount: z.number().min(-1_000_000_000).max(1_000_000_000) }).parse(d)
+  )
+  .handler(async ({ data, context }): Promise<number> => {
+    const { data: existing, error: fetchErr } = await context.supabase
+      .from("site_settings")
+      .select("id")
+      .order("id")
+      .limit(1)
+      .maybeSingle();
+    if (fetchErr) throw new Error(fetchErr.message);
+    const { data: saved, error } = existing
+      ? await context.supabase
+          .from("site_settings")
+          .update({ liquidity_opening_balance: data.amount })
+          .eq("id", existing.id)
+          .select("liquidity_opening_balance")
+      : await context.supabase
+          .from("site_settings")
+          .insert({ id: SETTINGS_ID, liquidity_opening_balance: data.amount })
+          .select("liquidity_opening_balance");
+    if (error) throw new Error(error.message);
+    const row = saved?.[0];
+    if (!row) throw new Error("Startbeløbet blev ikke gemt.");
+    return Number(row.liquidity_opening_balance);
+  });
+
 export const getMapBackgroundUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireMember])
   .inputValidator((d: unknown) =>

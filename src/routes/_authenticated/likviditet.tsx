@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   Area,
   AreaChart,
@@ -18,9 +18,11 @@ import { MonthTable, type MonthTableBlock } from "@/components/finance/month-tab
 import { OpeningBalance } from "@/components/finance/opening-balance";
 import { useFinanceData } from "@/components/finance/use-finance-data";
 import { MONTHS } from "@/lib/budget-math";
+import { getBankStatementBalance } from "@/lib/bank.functions";
 import { getDineroBank } from "@/lib/dinero.functions";
 import { liquidityFirstMonth, liquidityYears, parseFinanceSearch, sum } from "@/lib/finance-view";
-import { formatDKK } from "@/lib/format";
+import { formatDKK, formatDate } from "@/lib/format";
+import { getLiquidityOpening, setLiquidityOpening } from "@/lib/site-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/likviditet")({
   validateSearch: parseFinanceSearch,
@@ -44,10 +46,35 @@ function LiquidityPage() {
   const { aar } = Route.useSearch();
   const d = useFinanceData(aar);
   const year = d.year;
-  const [opening, setOpening] = useState(0);
+  const queryClient = useQueryClient();
+
+  // Startbeløbet er gemt, så det står der igen efter en genindlæsning.
+  const fetchOpening = useServerFn(getLiquidityOpening);
+  const saveOpening = useServerFn(setLiquidityOpening);
+  const openingQ = useQuery({ queryKey: ["liquidity-opening"], queryFn: () => fetchOpening() });
+  const opening = openingQ.data ?? 0;
+  const openingMut = useMutation({
+    mutationFn: (amount: number) => saveOpening({ data: { amount } }),
+    onMutate: (amount) => {
+      const previous = queryClient.getQueryData<number>(["liquidity-opening"]);
+      queryClient.setQueryData(["liquidity-opening"], amount);
+      return { previous };
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["liquidity-opening"], saved);
+      toast.success("Startbeløbet er gemt");
+    },
+    onError: (_error, _amount, context) => {
+      queryClient.setQueryData(["liquidity-opening"], context?.previous ?? 0);
+      toast.error("Startbeløbet kunne ikke gemmes. Prøv igen.");
+    },
+  });
 
   const getBank = useServerFn(getDineroBank);
   const dinero = useQuery({ queryKey: ["dinero-bank"], queryFn: () => getBank(), staleTime: 5 * 60_000, retry: false });
+  // Kontoudtoget er reserven, når Dinero ikke svarer – samme saldo som på Overblik.
+  const fetchStatement = useServerFn(getBankStatementBalance);
+  const statement = useQuery({ queryKey: ["bank-tx", "latest-balance"], queryFn: () => fetchStatement() });
 
   // Én løbende saldo for både kurven og årets tabel.
   const all = liquidityYears(d.budgets, d.txs, opening);
@@ -71,15 +98,33 @@ function LiquidityPage() {
           ),
           noTotal: true,
         },
-        { key: "income", title: "Indtægter", rows: cur.income },
-        { key: "expenses", title: "Driftsudgifter", rows: cur.expenses },
-        { key: "loans", title: "Låneydelser", rows: cur.loans, note: "Ingen lån" },
+        { key: "income", title: "Indtægter", rows: cur.income, note: "Ingen budgetterede indtægter" },
+        { key: "expenses", title: "Udgifter", rows: cur.expenses, note: "Ingen budgetterede udgifter" },
         { key: "capital", label: "Kapital & etablering", values: cur.capital, signed: true },
         { key: "net", label: "Netto", values: cur.net, signed: true },
         { key: "closing", label: "Saldo ultimo", values: cur.closing, result: true, noTotal: true },
       ]
     : [];
-  const dineroTotal = dinero.data ? sum(dinero.data.accounts.map((a) => a.balance)) : null;
+  const bankCard = dinero.data
+    ? {
+        value: formatDKK(sum(dinero.data.accounts.map((a) => a.balance))),
+        hint: `Bogført i Dinero pr. ${dinero.data.asOf}`,
+      }
+    : dinero.isLoading || statement.isLoading
+      ? { value: "…", hint: "Henter saldo…" }
+      : statement.error
+        ? { value: "—", hint: "Kunne ikke hente saldo fra kontoudtog" }
+        : !statement.data
+          ? { value: "—", hint: "Intet kontoudtog importeret" }
+          : {
+              value: statement.data.balance === null ? "—" : formatDKK(statement.data.balance),
+              hint: statement.data.orderUncertain
+                ? "Rækkefølge ukendt – genimportér kontoudtoget"
+                : statement.data.balance === null
+                  ? `Seneste post ${formatDate(statement.data.asOf)} mangler saldo`
+                  : `Kontoudtog pr. ${formatDate(statement.data.asOf)}`,
+            };
+  const loading = d.loading || openingQ.isLoading;
 
   return (
     <div className="px-6 py-6 w-full mx-auto space-y-6">
@@ -93,29 +138,22 @@ function LiquidityPage() {
           firstYear !== undefined && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">Startbeløb {startLabel}:</span>
-              <OpeningBalance value={opening} onCommit={setOpening} />
+              <OpeningBalance value={opening} onCommit={(n) => openingMut.mutate(n)} />
             </div>
           )
         }
       />
       {d.error && <p className="text-sm text-destructive">{d.error}</p>}
-      {d.loading && <p className="text-sm text-muted-foreground">Henter tal…</p>}
-      {cur && year !== null && !d.loading && (
+      {openingQ.error && <p className="text-sm text-destructive">Startbeløbet kunne ikke hentes, så saldoen regnes fra 0 kr.</p>}
+      {loading && <p className="text-sm text-muted-foreground">Henter tal…</p>}
+      {cur && year !== null && !loading && (
         <>
           <KpiCards
             items={[
               { label: "Saldo primo", value: formatDKK(cur.opening), tone: signTone(cur.opening) === "bad" ? "bad" : "neutral" },
               { label: "Laveste punkt", value: formatDKK(cur.lowest), tone: cur.lowest < 0 ? "bad" : "neutral" },
               { label: "Saldo ultimo", value: formatDKK(cur.end), tone: cur.end < 0 ? "bad" : "good", emphasise: true },
-              {
-                label: "Saldo i Dinero",
-                value: dineroTotal === null ? "—" : formatDKK(dineroTotal),
-                hint: dinero.data
-                  ? `Bogført pr. ${dinero.data.asOf}`
-                  : dinero.isLoading
-                    ? "Henter fra Dinero…"
-                    : "Kunne ikke hentes fra Dinero",
-              },
+              { label: "Saldo i banken", value: bankCard.value, hint: bankCard.hint },
             ]}
           />
 
@@ -151,7 +189,8 @@ function LiquidityPage() {
           </div>
 
           <h2 className="text-sm font-medium text-muted-foreground">Likviditet {year} · Beløb i kr.</h2>
-          <MonthTable ariaLabel={`Likviditet ${year}`} firstColumn="Post" blocks={blocks} />
+          <MonthTable ariaLabel={`Likviditet ${year}`} firstColumn="Kategori" blocks={blocks} />
+          <p className="text-xs text-muted-foreground">Låneydelser indgår i Finansiering og lån.</p>
           {cur.first > 0 && (
             <p className="text-xs text-muted-foreground">
               {year} starter ved overtagelsen i {MONTHS[cur.first]?.toLowerCase()}; månederne før tæller ikke med.
@@ -159,7 +198,7 @@ function LiquidityPage() {
           )}
         </>
       )}
-      {year === null && !d.loading && (
+      {year === null && !loading && (
         <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
           Der er ingen budgetter endnu. Opret det første på{" "}
           <Link to="/budget" className="underline">

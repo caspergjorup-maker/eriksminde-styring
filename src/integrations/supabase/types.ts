@@ -1791,6 +1791,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          liquidity_opening_balance: number
           map_background_opacity: number
           map_background_url: string | null
           map_scale_m_per_px: number | null
@@ -1800,6 +1801,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          liquidity_opening_balance?: number
           map_background_opacity?: number
           map_background_url?: string | null
           map_scale_m_per_px?: number | null
@@ -1808,6 +1810,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          liquidity_opening_balance?: number
           map_background_opacity?: number
           map_background_url?: string | null
           map_scale_m_per_px?: number | null

@@ -1,5 +1,6 @@
 import { FinanceHeader, KpiCards, signTone } from "@/components/finance/finance-shell";
-import { parseFinanceSearch, pickYear } from "@/lib/finance-view";
+import { MonthTable, type MonthTableBlock } from "@/components/finance/month-table";
+import { budgetRows, budgetExpenseRows, sumRows, parseFinanceSearch, pickYear } from "@/lib/finance-view";
 import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -472,6 +473,7 @@ function BudgetPage() {
     void navigate({ to: ".", search: y === null ? {} : { aar: y } });
   };
   const [monthlyView, setMonthlyView] = useState(true);
+  const [editingBudget, setEditingBudget] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
 
   const yearsQ = useQuery({
@@ -555,6 +557,21 @@ function BudgetPage() {
   );
   const result = totalIncome - totalExpense - totalLoanPayments;
 
+  const overviewIncome = budgetRows(currentYear ?? thisYear, lines, loans).income;
+  const overviewExpenses = budgetExpenseRows(currentYear ?? thisYear, lines, loans);
+  const incomeMonths = sumRows(overviewIncome);
+  const expenseMonths = sumRows(overviewExpenses);
+  const overviewBlocks: MonthTableBlock[] = [
+    { key: "income", title: "Indtægter", rows: overviewIncome, note: "Ingen budgetterede indtægter" },
+    { key: "expenses", title: "Udgifter", rows: overviewExpenses, note: "Ingen budgetterede udgifter" },
+    {
+      key: "result",
+      label: "Resultat",
+      values: MONTHS.map((_, m) => (incomeMonths[m] ?? 0) - (expenseMonths[m] ?? 0)),
+      result: true,
+    },
+  ];
+
   const nextYear = currentYear !== null ? currentYear + 1 : thisYear + 1;
   const canCopy = currentYear !== null && !years.includes(nextYear);
 
@@ -590,18 +607,20 @@ function BudgetPage() {
 
       {scenario && (
         <>
-          <ScenarioHeader
-            scenario={scenario}
-            onUpdate={(patch) => updateScenarioMut.mutate({ id: scenario.id, ...patch })}
-            onDelete={() => deleteYearMut.mutate(scenario.year)}
-          />
+          {editingBudget && (
+            <ScenarioHeader
+              scenario={scenario}
+              onUpdate={(patch) => updateScenarioMut.mutate({ id: scenario.id, ...patch })}
+              onDelete={() => deleteYearMut.mutate(scenario.year)}
+            />
+          )}
 
           <KpiCards
             items={[
               { label: "Indtægter", value: formatDKK(totalIncome), tone: "good" },
-              { label: "Driftsudgifter", value: formatDKK(totalExpense), tone: "bad" },
-              { label: "Låneydelser", value: formatDKK(totalLoanPayments), tone: "bad" },
+              { label: "Udgifter", value: formatDKK(totalExpense + totalLoanPayments), tone: "bad" },
               { label: "Resultat", value: formatDKK(result), tone: signTone(result), emphasise: true },
+              { label: "Heraf låneydelser", value: formatDKK(totalLoanPayments), hint: "Medregnet i udgifter" },
             ]}
           />
 
@@ -609,7 +628,12 @@ function BudgetPage() {
             <h2 className="text-sm font-medium text-muted-foreground">
               Budget {scenario.year} · Beløb i kr.
             </h2>
-            <div
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button size="sm" variant="outline" aria-pressed={editingBudget} onClick={() => setEditingBudget((v) => !v)}>
+                {editingBudget ? <List className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+                {editingBudget ? "Vis oversigt" : "Ret budget"}
+              </Button>
+            {editingBudget && <div
               role="group"
               aria-label="Budgetvisning"
               className="flex gap-1 rounded-md border border-border p-1"
@@ -630,9 +654,23 @@ function BudgetPage() {
               >
                 <List className="h-4 w-4" /> Årsvisning
               </Button>
+            </div>}
             </div>
           </div>
 
+          {!editingBudget ? (
+            <>
+              <MonthTable
+                ariaLabel={`Budgettal ${scenario.year}`}
+                firstColumn="Kategori"
+                blocks={overviewBlocks}
+              />
+              <p className="text-xs text-muted-foreground">
+                Låneydelser indgår i Finansiering og lån. Klik på Ret budget for at ændre poster, månedsfordeling og lån.
+              </p>
+            </>
+          ) : (
+          <>
           <MissingLinesBanner year={scenario.year} />
 
           <LinesTable
@@ -740,6 +778,8 @@ function BudgetPage() {
               </Table>
             </div>
           </div>
+          </>
+          )}
         </>
       )}
 

@@ -30,6 +30,7 @@ import {
 
 import { EriksmindeLogo } from "./eriksminde-logo";
 import { MobileLoginDialog } from "./mobile-login-dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 
 type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }> };
@@ -156,22 +157,21 @@ export function AppSidebar({
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-2">
-        {sections.map((section, index) => (
-          <div key={section.title} className={collapsed && index > 0 ? "mb-6 border-t border-sidebar-border pt-5" : "mb-6"}>
-            {!collapsed && (
-              <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {section.title}
-              </div>
-            )}
-            <ul className="space-y-0.5">
-              {section.items.map((item) => {
-                const active = pathname === item.to || pathname.startsWith(item.to + "/");
-                return (
-                  <li key={item.to}>
+        <TooltipProvider delayDuration={150}>
+          {sections.map((section, index) => (
+            <div key={section.title} className={collapsed && index > 0 ? "mb-6 border-t border-sidebar-border pt-5" : "mb-6"}>
+              {!collapsed && (
+                <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {section.title}
+                </div>
+              )}
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const active = pathname === item.to || pathname.startsWith(item.to + "/");
+                  const link = (
                     <Link
                       to={item.to}
                       onClick={onNavigate}
-                      title={collapsed ? item.label : undefined}
                       aria-label={item.label}
                       className={[
                         "flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors relative",
@@ -185,12 +185,30 @@ export function AppSidebar({
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.label}</span>}
                     </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+                  );
+
+                  return (
+                    <li key={item.to}>
+                      {collapsed ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>{link}</TooltipTrigger>
+                          <TooltipContent side="right" sideOffset={10} className="px-3 py-2">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-70">
+                              {section.title}
+                            </span>
+                            <span className="block text-sm font-medium">{item.label}</span>
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        link
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </TooltipProvider>
       </nav>
 
       <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-sidebar-border">

@@ -28,10 +28,17 @@ function Page() {
   const { aar } = Route.useSearch();
   const d = useFinanceData(aar);
   const year = d.year;
-  const all = d.budgets.map((b) => ({ year: b.year, f: forecast(b.year, b.lines, b.loans, d.txs) }));
+  const all = d.budgets.map((b) => ({ year: b.year, f: forecast(b.year, b.lines, b.loans, d.txs, d.subcategories) }));
   const f = all.find((x) => x.year === year)?.f ?? null;
 
-  const withExtra = (rows: NonNullable<typeof f>["income"]) => rows.map((r) => ({ ...r, extra: [r.budget, r.diff] }));
+  const withExtra = (rows: NonNullable<typeof f>["income"]): import("@/components/finance/month-table").MonthTableRow[] =>
+    rows.map((r) => ({
+      key: r.key,
+      label: r.label,
+      values: r.values,
+      extra: [r.budget, r.diff],
+      ...(r.children ? { children: withExtra(r.children) } : {}),
+    }));
   const blocks: MonthTableBlock[] = f
     ? [
         { key: "income", title: "Indtægter", rows: withExtra(f.income), note: "Ingen indtægter i kontoudtog eller budget" },

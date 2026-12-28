@@ -2,7 +2,7 @@ import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { carryOverride, splitMismatch } from "@/lib/budget-math";
 import { supabaseForUser, json } from "../supabase";
-import { lineFields, lineKind, writeAnnotations } from "./budget-shared";
+import { assertMcpSubcategory, lineFields, lineKind, writeAnnotations } from "./budget-shared";
 
 const key = (r: { kind: string; label: string }) => `${r.kind}|${r.label.trim().toLowerCase()}`;
 
@@ -17,6 +17,7 @@ export default defineTool({
     label: lineFields.label,
     annual_amount: lineFields.annual_amount,
     category: lineFields.category.optional().describe("Kategori. Standard: andet."),
+    subcategory_id: lineFields.subcategory_id.optional(),
     monthly_override: lineFields.monthly_override.optional(),
     source_note: lineFields.source_note.optional(),
     sort_order: lineFields.sort_order
@@ -34,6 +35,8 @@ export default defineTool({
     if (mismatch) throw new ToolError(mismatch);
 
     const supabase = supabaseForUser(ctx);
+    const category = input.category ?? "andet";
+    await assertMcpSubcategory(supabase, category, input.subcategory_id);
     const scenario = await supabase
       .from("budget_scenarios")
       .select("id, year")
@@ -57,7 +60,8 @@ export default defineTool({
 
     const line = {
       kind: input.kind,
-      category: input.category ?? "andet",
+      category,
+      subcategory_id: input.subcategory_id ?? null,
       label: input.label,
       annual_amount: input.annual_amount,
       source_note: input.source_note ?? null,

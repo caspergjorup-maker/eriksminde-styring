@@ -9,6 +9,7 @@ import { categorizeBankTransaction, getBankStatementBalance, importBankCsv, list
 import type { BankKind } from "@/lib/bank-csv";
 import { bankTransactionYears, filterBankTransactions } from "@/lib/bank-filters";
 import { categoriesFor, categoryKey, FINANCE_CATEGORIES, isCategoryFor } from "@/lib/finance-categories";
+import { listFinanceSubcategories, type FinanceSubcategory } from "@/lib/finance-subcategories.functions";
 import { formatDKK } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,8 +48,11 @@ function Page() {
   const list = useServerFn(listBankTransactions);
   const imp = useServerFn(importBankCsv);
   const fetchBalance = useServerFn(getBankStatementBalance);
+  const listSubs = useServerFn(listFinanceSubcategories);
   const balance = useQuery({ queryKey: ["bank-tx", "latest-balance"], queryFn: () => fetchBalance() });
   const q = useQuery({ queryKey: ["bank-tx"], queryFn: () => list() });
+  const subsQ = useQuery({ queryKey: ["finance-subcategories"], queryFn: () => listSubs() });
+  const subcategories = subsQ.data ?? [];
   const importMut = useMutation({
     mutationFn: async (file: File) => {
       const buf = await file.arrayBuffer();
@@ -166,24 +170,25 @@ function Page() {
       </div>
 
       <div className="bg-card border border-border rounded-xl overflow-x-auto">
-        <table className="w-full min-w-[1080px] text-sm tabular-nums">
+        <table className="w-full min-w-[1220px] text-sm tabular-nums">
           <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-3 py-2 text-left">Dato</th><th className="px-3 py-2 text-left">Tekst</th>
               <th className="px-3 py-2 text-left">Type</th><th className="px-3 py-2 text-left">Kategori</th>
+              <th className="px-3 py-2 text-left">Underkategori</th>
               <th className="px-3 py-2 text-right">Beløb</th><th className="px-3 py-2 text-right">Saldo</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {filteredRows.map((row) => <TransactionRow key={row.id} tx={row} />)}
+            {filteredRows.map((row) => <TransactionRow key={row.id} tx={row} subcategories={subcategories} />)}
             {q.isLoading && (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Indlæser kontoudtog…</td></tr>
+              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Indlæser kontoudtog…</td></tr>
             )}
             {rows.length === 0 && !q.isLoading && (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer endnu.</td></tr>
+              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer endnu.</td></tr>
             )}
             {rows.length > 0 && filteredRows.length === 0 && (
-              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer matcher filtrene.</td></tr>
+              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Ingen posteringer matcher filtrene.</td></tr>
             )}
           </tbody>
         </table>
@@ -192,18 +197,32 @@ function Page() {
   );
 }
 
-type Draft = { kind: BankKind; category: string };
+type Draft = { kind: BankKind; category: string; subcategory_id: string | null };
 
-function TransactionRow({ tx }: { tx: BankTx }) {
+function TransactionRow({ tx, subcategories }: { tx: BankTx; subcategories: FinanceSubcategory[] }) {
   const qc = useQueryClient();
   const cat = useServerFn(categorizeBankTransaction);
   const [draft, setDraft] = useState<Draft | null>(null);
   const savedKind = tx.kind ?? (tx.amount >= 0 ? "income" : "expense");
   const savedCategory = tx.category ? categoryKey(tx.category) : "";
+  const savedSub = tx.subcategory_id ?? null;
   const kind = draft?.kind ?? savedKind;
   const category = draft?.category ?? savedCategory;
+  const subcategoryId = draft ? draft.subcategory_id : savedSub;
+  const availableSubs = subcategories.filter(
+    (s) => s.category_key === category && (!s.archived || s.id === subcategoryId),
+  );
   const m = useMutation({
-    mutationFn: (next: Draft) => cat({ data: { id: tx.id, kind: next.kind, category: next.category, remember: true } }),
+    mutationFn: (next: Draft) =>
+      cat({
+        data: {
+          id: tx.id,
+          kind: next.kind,
+          category: next.category,
+          subcategory_id: next.subcategory_id,
+          remember: true,
+        },
+      }),
     onSuccess: (r) => {
       toast.success(r.alsoUpdated ? `Gemt – også anvendt på ${r.alsoUpdated} andre posteringer` : "Posteringen er opdateret");
       qc.invalidateQueries({ queryKey: ["bank-tx"] });
@@ -212,24 +231,33 @@ function TransactionRow({ tx }: { tx: BankTx }) {
   });
 
   useEffect(() => {
-    if (draft && tx.kind === draft.kind && savedCategory === draft.category) setDraft(null);
-  }, [tx.kind, savedCategory, draft]);
+    if (draft && tx.kind === draft.kind && savedCategory === draft.category && savedSub === draft.subcategory_id) {
+      setDraft(null);
+    }
+  }, [tx.kind, savedCategory, savedSub, draft]);
 
-  const save = (nextKind: BankKind, nextCategory: string) => {
+  const save = (nextKind: BankKind, nextCategory: string, nextSub: string | null) => {
     if (!nextCategory || !isCategoryFor(nextKind, nextCategory)) return;
-    m.mutate({ kind: nextKind, category: nextCategory });
+    m.mutate({ kind: nextKind, category: nextCategory, subcategory_id: nextSub });
   };
 
   const changeKind = (value: string) => {
     const nextKind = value as BankKind;
     const nextCategory = category && isCategoryFor(nextKind, category) ? category : "";
-    setDraft({ kind: nextKind, category: nextCategory });
-    if (nextCategory) save(nextKind, nextCategory);
+    const nextSub = nextCategory === category ? subcategoryId : null;
+    setDraft({ kind: nextKind, category: nextCategory, subcategory_id: nextSub });
+    if (nextCategory) save(nextKind, nextCategory, nextSub);
   };
 
   const changeCategory = (value: string) => {
-    setDraft({ kind, category: value });
-    save(kind, value);
+    setDraft({ kind, category: value, subcategory_id: null });
+    save(kind, value, null);
+  };
+
+  const changeSubcategory = (value: string) => {
+    const nextSub = value === "__none__" ? null : value;
+    setDraft({ kind, category, subcategory_id: nextSub });
+    save(kind, category, nextSub);
   };
 
   return (
@@ -250,6 +278,23 @@ function TransactionRow({ tx }: { tx: BankTx }) {
             <SelectTrigger aria-label={`Kategori for ${tx.text}`} className="w-56"><SelectValue placeholder="Vælg kategori" /></SelectTrigger>
             <SelectContent>
               {categoriesFor(kind).map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </td>
+      <td className="px-3 py-2">
+        <div className="flex items-center gap-2">
+          <Select
+            value={subcategoryId ?? "__none__"}
+            onValueChange={changeSubcategory}
+            disabled={m.isPending || !category || availableSubs.length === 0}
+          >
+            <SelectTrigger aria-label={`Underkategori for ${tx.text}`} className="w-52">
+              <SelectValue placeholder="Ingen" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">Ingen</SelectItem>
+              {availableSubs.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
             </SelectContent>
           </Select>
           {m.isPending && <span className="text-xs text-muted-foreground whitespace-nowrap">Gemmer…</span>}

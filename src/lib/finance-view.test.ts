@@ -156,3 +156,45 @@ describe("valgt år", () => {
     expect(pickYear([], undefined, 2026)).toBeNull();
   });
 });
+
+describe("underkategorier", () => {
+  const subs = [
+    { id: "sub-el", category_key: "energi", name: "El og diesel", sort_order: 10, archived: false },
+    { id: "sub-vand", category_key: "energi", name: "Vand", sort_order: 20, archived: false },
+    { id: "sub-dlr", category_key: "finansiering", name: "DLR", sort_order: 20, archived: false },
+  ];
+
+  it("grupperer budget, faktisk, difference og prognose pr. underkategori og samler poster uden underkategori som Ikke angivet", () => {
+    const lines: BudgetLine[] = [
+      { ...line("expense", "energi", 12000), id: "l1", subcategory_id: "sub-el" },
+      { ...line("expense", "energi", 6000), id: "l2", subcategory_id: "sub-vand" },
+    ];
+    const loans: BudgetLoan[] = [{ ...loan, subcategory_id: "sub-dlr" }];
+    const bank = [
+      { booked_date: "2027-01-15", amount: -400, kind: "expense", category: "energi", subcategory_id: "sub-vand" },
+      { booked_date: "2027-01-20", amount: -200, kind: "expense", category: "energi", subcategory_id: null },
+      { booked_date: "2027-02-05", amount: -100, kind: "expense", category: "andet", subcategory_id: null },
+    ];
+
+    const exp = budgetExpenseRows(2027, lines, loans, subs);
+    const energi = exp.find((r) => r.key === "energi");
+    expect(energi?.children?.map((c) => c.label)).toEqual(["El og diesel", "Vand"]);
+    expect(sum(energi?.children?.[0]?.values ?? [])).toBeCloseTo(12000);
+    const fin = exp.find((r) => r.key === "finansiering");
+    expect(fin?.children?.map((c) => c.label)).toEqual(["DLR"]);
+
+    const d = difference(2027, lines, loans, bank, subs);
+    const dEnergi = d.expenses.find((r) => r.key === "energi");
+    expect(dEnergi?.children?.map((c) => c.label)).toEqual(["El og diesel", "Vand", "Ikke angivet"]);
+    // Vand: 400 faktisk i jan mod 500 i budget -> +100 bedre end budget.
+    expect(dEnergi?.children?.[1]?.values[0]).toBeCloseTo(100);
+    // Ikke angivet: 200 faktisk i jan mod 0 i budget -> -200.
+    expect(dEnergi?.children?.[2]?.values[0]).toBeCloseTo(-200);
+
+    const f = forecast(2027, lines, loans, bank, subs);
+    const fEnergi = f.expenses.find((r) => r.key === "energi");
+    expect(fEnergi?.children?.map((c) => c.label)).toEqual(["El og diesel", "Vand", "Ikke angivet"]);
+    // Vand: 400 i jan + 11 * 500 = 5900 mod 6000 budget -> +100 afvigelse.
+    expect(fEnergi?.children?.[1]?.diff).toBeCloseTo(100);
+  });
+});

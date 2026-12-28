@@ -38,6 +38,7 @@ import { Route as AuthenticatedOpgaverRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedOverblikRouteImport } from './routes/_authenticated/overblik'
 import { Route as AuthenticatedPrognoseRouteImport } from './routes/_authenticated/prognose'
 import { Route as AuthenticatedSkovRouteImport } from './routes/_authenticated/skov'
+import { Route as AuthenticatedUnderkategorierRouteImport } from './routes/_authenticated/underkategorier'
 import { Route as AuthenticatedVedligeholdRouteImport } from './routes/_authenticated/vedligehold'
 import { Route as AuthenticatedVidensbankRouteImport } from './routes/_authenticated/vidensbank'
 import { Route as ApiMatrikelRouteImport } from './routes/api/matrikel'
@@ -193,6 +194,12 @@ const AuthenticatedSkovRoute = AuthenticatedSkovRouteImport.update({
   path: '/skov',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUnderkategorierRoute =
+  AuthenticatedUnderkategorierRouteImport.update({
+    id: '/underkategorier',
+    path: '/underkategorier',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVedligeholdRoute =
   AuthenticatedVedligeholdRouteImport.update({
     id: '/vedligehold',
@@ -249,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/overblik': typeof AuthenticatedOverblikRoute
   '/prognose': typeof AuthenticatedPrognoseRoute
   '/skov': typeof AuthenticatedSkovRoute
+  '/underkategorier': typeof AuthenticatedUnderkategorierRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
@@ -284,6 +292,7 @@ export interface FileRoutesByTo {
   '/overblik': typeof AuthenticatedOverblikRoute
   '/prognose': typeof AuthenticatedPrognoseRoute
   '/skov': typeof AuthenticatedSkovRoute
+  '/underkategorier': typeof AuthenticatedUnderkategorierRoute
   '/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
@@ -321,6 +330,7 @@ export interface FileRoutesById {
   '/_authenticated/overblik': typeof AuthenticatedOverblikRoute
   '/_authenticated/prognose': typeof AuthenticatedPrognoseRoute
   '/_authenticated/skov': typeof AuthenticatedSkovRoute
+  '/_authenticated/underkategorier': typeof AuthenticatedUnderkategorierRoute
   '/_authenticated/vedligehold': typeof AuthenticatedVedligeholdRoute
   '/_authenticated/vidensbank': typeof AuthenticatedVidensbankRoute
   '/api/matrikel': typeof ApiMatrikelRoute
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/overblik'
     | '/prognose'
     | '/skov'
+    | '/underkategorier'
     | '/vedligehold'
     | '/vidensbank'
     | '/api/matrikel'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/overblik'
     | '/prognose'
     | '/skov'
+    | '/underkategorier'
     | '/vedligehold'
     | '/vidensbank'
     | '/api/matrikel'
@@ -429,6 +441,7 @@ export interface FileRouteTypes {
     | '/_authenticated/overblik'
     | '/_authenticated/prognose'
     | '/_authenticated/skov'
+    | '/_authenticated/underkategorier'
     | '/_authenticated/vedligehold'
     | '/_authenticated/vidensbank'
     | '/api/matrikel'
@@ -652,6 +665,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSkovRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/underkategorier': {
+      id: '/_authenticated/underkategorier'
+      path: '/underkategorier'
+      fullPath: '/underkategorier'
+      preLoaderRoute: typeof AuthenticatedUnderkategorierRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vedligehold': {
       id: '/_authenticated/vedligehold'
       path: '/vedligehold'
@@ -715,6 +735,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOverblikRoute: typeof AuthenticatedOverblikRoute
   AuthenticatedPrognoseRoute: typeof AuthenticatedPrognoseRoute
   AuthenticatedSkovRoute: typeof AuthenticatedSkovRoute
+  AuthenticatedUnderkategorierRoute: typeof AuthenticatedUnderkategorierRoute
   AuthenticatedVedligeholdRoute: typeof AuthenticatedVedligeholdRoute
   AuthenticatedVidensbankRoute: typeof AuthenticatedVidensbankRoute
 }
@@ -744,6 +765,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOverblikRoute: AuthenticatedOverblikRoute,
   AuthenticatedPrognoseRoute: AuthenticatedPrognoseRoute,
   AuthenticatedSkovRoute: AuthenticatedSkovRoute,
+  AuthenticatedUnderkategorierRoute: AuthenticatedUnderkategorierRoute,
   AuthenticatedVedligeholdRoute: AuthenticatedVedligeholdRoute,
   AuthenticatedVidensbankRoute: AuthenticatedVidensbankRoute,
 }

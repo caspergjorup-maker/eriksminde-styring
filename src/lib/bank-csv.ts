@@ -1,6 +1,6 @@
 export type BankKind = "income" | "expense" | "capital";
 export type ParsedBankRow = { booked_date: string; text: string; amount: number; balance: number | null; dedupe_key: string };
-export type BankRule = { pattern: string; kind: BankKind; category: string };
+export type BankRule = { pattern: string; kind: BankKind; category: string; subcategory_id?: string | null };
 
 const num = (s: string) => {
   const t = s.replace(/\./g, "").replace(",", ".").trim();

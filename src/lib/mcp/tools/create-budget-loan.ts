@@ -1,7 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, json } from "../supabase";
-import { loanFields, writeAnnotations } from "./budget-shared";
+import { assertMcpSubcategory, LOAN_CATEGORY, loanFields, writeAnnotations } from "./budget-shared";
 
 export default defineTool({
   name: "create_budget_loan",
@@ -10,6 +10,7 @@ export default defineTool({
   inputSchema: {
     scenario_id: z.string().uuid().describe("Budgettets UUID."),
     name: loanFields.name,
+    subcategory_id: loanFields.subcategory_id.optional(),
     principal: loanFields.principal,
     interest_rate: loanFields.interest_rate,
     term_months: loanFields.term_months,
@@ -23,6 +24,7 @@ export default defineTool({
   annotations: writeAnnotations,
   handler: async (input, ctx) => {
     const supabase = supabaseForUser(ctx);
+    await assertMcpSubcategory(supabase, LOAN_CATEGORY, input.subcategory_id);
     const scenario = await supabase
       .from("budget_scenarios")
       .select("id")
@@ -35,6 +37,7 @@ export default defineTool({
       .insert({
         scenario_id: input.scenario_id,
         name: input.name,
+        subcategory_id: input.subcategory_id ?? null,
         principal: input.principal,
         interest_rate: input.interest_rate,
         term_months: input.term_months,

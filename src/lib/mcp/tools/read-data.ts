@@ -20,6 +20,7 @@ export const TABLES = {
   budget_scenarios: "Budgetter pr. år",
   budget_lines: "Budgetlinjer (indtægter/udgifter, månedsfordeling)",
   budget_loans: "Lån i budgettet",
+  finance_subcategories: "Underkategorier i økonomien; category_key peger på hovedkategorien, archived=true betyder skjult",
   forest_parcels:
     "Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart",
   forest_activities: "Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen",
@@ -47,6 +48,7 @@ const DATE_COLUMNS: Partial<Record<keyof typeof TABLES, string>> = {
   invoices: "invoice_date",
   budget_lines: "created_at",
   budget_loans: "start_date",
+  finance_subcategories: "created_at",
   forest_parcels: "created_at",
   forest_activities: "activity_date",
   firewood_stacks: "created_at",
@@ -63,6 +65,7 @@ const SEARCH_COLUMNS: Partial<Record<keyof typeof TABLES, string[]>> = {
   contacts: ["name"],
   invoices: ["description"],
   budget_scenarios: ["name"],
+  finance_subcategories: ["name", "category_key"],
   forest_parcels: ["name"],
   firewood_stacks: ["name", "location_note", "note"],
 };

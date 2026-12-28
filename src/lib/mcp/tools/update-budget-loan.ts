@@ -1,7 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, json, cleanFields } from "../supabase";
-import { loanFields, writeAnnotations } from "./budget-shared";
+import { assertMcpSubcategory, LOAN_CATEGORY, loanFields, writeAnnotations } from "./budget-shared";
 
 export default defineTool({
   name: "update_budget_loan",
@@ -11,6 +11,7 @@ export default defineTool({
   inputSchema: {
     id: z.string().uuid().describe("Lånets UUID."),
     name: loanFields.name.optional(),
+    subcategory_id: loanFields.subcategory_id.optional(),
     principal: loanFields.principal.optional(),
     interest_rate: loanFields.interest_rate.optional(),
     term_months: loanFields.term_months.optional(),
@@ -26,7 +27,9 @@ export default defineTool({
     const payload = cleanFields(fields);
     if (!Object.keys(payload).length)
       throw new ToolError("Angiv mindst ét felt, der skal opdateres.");
-    const { data, error } = await supabaseForUser(ctx)
+    const supabase = supabaseForUser(ctx);
+    await assertMcpSubcategory(supabase, LOAN_CATEGORY, fields.subcategory_id);
+    const { data, error } = await supabase
       .from("budget_loans")
       .update(payload)
       .eq("id", id)

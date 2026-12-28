@@ -77,7 +77,7 @@ function LiquidityPage() {
   const statement = useQuery({ queryKey: ["bank-tx", "latest-balance"], queryFn: () => fetchStatement() });
 
   // Én løbende saldo for både kurven og årets tabel.
-  const all = liquidityYears(d.budgets, d.txs, opening);
+  const all = liquidityYears(d.budgets, d.txs, opening, d.subcategories);
   const cur = all.find((y) => y.year === year) ?? null;
   const points = all.flatMap((y) =>
     y.closing.flatMap((saldo, m) =>

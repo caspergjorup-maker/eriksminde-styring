@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildAmortization } from "@/lib/loan-math";
 import { carryOverride } from "@/lib/budget-math";
-import { BUDGET_CATEGORY_KEYS } from "@/lib/finance-categories";
+import { BUDGET_CATEGORY_KEYS, LOAN_CATEGORY } from "@/lib/finance-categories";
 
 export type LoanType = "annuity" | "interest_only" | "standing";
 
@@ -21,6 +21,7 @@ export type BudgetLine = {
   scenario_id: string;
   kind: "income" | "expense";
   category: string;
+  subcategory_id?: string | null;
   label: string;
   annual_amount: number;
   monthly_override: number[] | null;
@@ -32,6 +33,7 @@ export type BudgetLoan = {
   id: string;
   scenario_id: string;
   name: string;
+  subcategory_id?: string | null;
   principal: number;
   interest_rate: number;
   term_months: number;
@@ -118,11 +120,13 @@ export const getBudgetByYear = createServerFn({ method: "GET" })
       scenario: sRes.data as BudgetScenario,
       lines: (lRes.data ?? []).map((r) => ({
         ...r,
+        subcategory_id: r.subcategory_id ?? null,
         annual_amount: Number(r.annual_amount ?? 0),
         monthly_override: (r.monthly_override as number[] | null) ?? null,
       })) as BudgetLine[],
       loans: (loRes.data ?? []).map((r) => ({
         ...r,
+        subcategory_id: r.subcategory_id ?? null,
         principal: Number(r.principal ?? 0),
         interest_rate: Number(r.interest_rate ?? 0),
         term_months: Number(r.term_months ?? 0),
@@ -182,6 +186,7 @@ export const copyBudgetToYear = createServerFn({ method: "POST" })
       scenario_id: newId,
       kind: r.kind,
       category: r.category,
+      subcategory_id: r.subcategory_id ?? null,
       label: r.label,
       annual_amount: Math.round(Number(r.annual_amount ?? 0) * factor),
       monthly_override: Array.isArray(r.monthly_override)
@@ -214,6 +219,7 @@ export const copyBudgetToYear = createServerFn({ method: "POST" })
         return {
           scenario_id: newId,
           name: loan.name,
+          subcategory_id: r.subcategory_id ?? null,
           principal: loan.principal,
           interest_rate: loan.interest_rate,
           term_months: loan.term_months,
@@ -230,6 +236,7 @@ export const copyBudgetToYear = createServerFn({ method: "POST" })
       return {
         scenario_id: newId,
         name: loan.name,
+        subcategory_id: r.subcategory_id ?? null,
         principal: remaining,
         interest_rate: loan.interest_rate,
         term_months: Math.max(0, loan.term_months - 12),
@@ -260,10 +267,24 @@ export const deleteBudgetYear = createServerFn({ method: "POST" })
 
 // ---------- Lines ----------
 
+async function assertSubcategory(sb: any, categoryKey: string, subcategoryId: string | null | undefined) {
+  if (!subcategoryId) return;
+  const { data, error } = await sb
+    .from("finance_subcategories")
+    .select("category_key")
+    .eq("id", subcategoryId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || data.category_key !== categoryKey) {
+    throw new Error("Underkategorien hører ikke til den valgte kategori");
+  }
+}
+
 const lineInput = z.object({
   scenario_id: z.string().uuid(),
   kind: z.enum(["income", "expense"]),
   category: z.string().trim().refine((k) => BUDGET_CATEGORY_KEYS.includes(k), "Ukendt kategori"),
+  subcategory_id: z.string().uuid().nullable().optional(),
   label: z.string().trim().min(1).max(200),
   annual_amount: z.number().finite(),
   monthly_override: z.array(z.number().finite()).length(12).nullable(),
@@ -278,6 +299,7 @@ export const createBudgetLine = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { include_future, ...line } = data;
+    await assertSubcategory(context.supabase, line.category, line.subcategory_id);
     const { error } = await context.supabase.from("budget_lines").insert(line);
     if (error) throw new Error(error.message);
     let futureYears: number[] = [];
@@ -346,7 +368,7 @@ export const importLinesFromPreviousYear = createServerFn({ method: "POST" })
     const wanted = new Set(data.ids);
     const rows = r.lines.filter((l: any) => wanted.has(l.id)).map((l: any) => ({
       scenario_id: r.curId,
-      kind: l.kind, category: l.category, label: l.label,
+      kind: l.kind, category: l.category, subcategory_id: l.subcategory_id ?? null, label: l.label,
       annual_amount: Number(l.annual_amount ?? 0),
       monthly_override: carryOverride(l.monthly_override),
       source_note: l.source_note, sort_order: l.sort_order ?? 0,
@@ -368,6 +390,18 @@ export const updateBudgetLine = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { id, ...rest } = data;
+    if (rest.subcategory_id) {
+      let cat = rest.category;
+      if (!cat) {
+        const cur = await context.supabase.from("budget_lines").select("category").eq("id", id).single();
+        if (cur.error) throw new Error(cur.error.message);
+        cat = cur.data.category;
+      }
+      await assertSubcategory(context.supabase, cat, rest.subcategory_id);
+    } else if (rest.category && rest.subcategory_id === undefined) {
+      // Hvis hovedkategorien skiftes uden ny underkategori, nulstilles en evt. gammel underkategori fra den gamle kategori.
+      rest.subcategory_id = null;
+    }
     const { error } = await context.supabase.from("budget_lines").update(rest).eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -387,6 +421,7 @@ export const deleteBudgetLine = createServerFn({ method: "POST" })
 const loanInput = z.object({
   scenario_id: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
+  subcategory_id: z.string().uuid().nullable().optional(),
   principal: z.number().min(0),
   interest_rate: z.number().min(0).max(1),
   term_months: z.number().int().min(0).max(12 * 100),
@@ -402,6 +437,7 @@ export const createLoan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => loanInput.parse(d))
   .handler(async ({ data, context }) => {
+    await assertSubcategory(context.supabase, LOAN_CATEGORY, data.subcategory_id);
     const { error } = await context.supabase.from("budget_loans").insert(data);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -417,6 +453,7 @@ export const updateLoan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { id, ...rest } = data;
+    await assertSubcategory(context.supabase, LOAN_CATEGORY, rest.subcategory_id);
     const { error } = await context.supabase.from("budget_loans").update(rest).eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };

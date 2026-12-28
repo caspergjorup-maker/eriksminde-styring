@@ -26,6 +26,7 @@ import {
   Receipt,
   Flame,
   ChevronDown,
+  Tags,
 } from "lucide-react";
 
 import { EriksmindeLogo } from "./eriksminde-logo";
@@ -67,6 +68,7 @@ const sections: Section[] = [
       { label: "Prognose", to: "/prognose", icon: LineChart },
       { label: "Likviditet", to: "/likviditet", icon: Wallet },
       { label: "Kontoudtog", to: "/kontoudtog", icon: Landmark },
+      { label: "Underkategorier", to: "/underkategorier", icon: Tags },
       { label: "Kvitteringer", to: "/kvitteringer", icon: Receipt },
       { label: "Fakturakladder", to: "/fakturakladder", icon: FileText },
     ],

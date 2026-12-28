@@ -47,18 +47,33 @@ function Page() {
     staleTime: 5 * 60_000,
   });
 
-  const actual = actualRows(year ?? 0, d.txs);
+  const actual = actualRows(year ?? 0, d.txs, d.subcategories);
   const lines = d.budget?.lines ?? [];
   const loans = d.budget?.loans ?? [];
-  const income = compareRows(actual.income, budgetRows(year ?? 0, lines, loans).income, 1);
-  const expenses = compareRows(actual.expenses, budgetExpenseRows(year ?? 0, lines, loans), -1);
+  const income = compareRows(actual.income, budgetRows(year ?? 0, lines, loans, d.subcategories).income, 1, d.subcategories);
+  const expenses = compareRows(actual.expenses, budgetExpenseRows(year ?? 0, lines, loans, d.subcategories), -1, d.subcategories);
   const incomeM = sumRows(income);
   const expenseM = sumRows(expenses);
   const resultM = MONTHS.map((_, m) => (incomeM[m] ?? 0) - (expenseM[m] ?? 0));
   const budgetResult = sum(income.map((r) => r.budget)) - sum(expenses.map((r) => r.budget));
   const capitalTotal = sum(sumRows(actual.capital));
 
-  const withExtra = (rows: typeof income) => rows.map((r) => ({ ...r, extra: [r.budget, r.diff] }));
+  const withExtra = (rows: typeof income): import("@/components/finance/month-table").MonthTableRow[] =>
+    rows.map((r) => ({
+      key: r.key,
+      label: r.label,
+      values: r.values,
+      extra: [r.budget, r.diff],
+      ...(r.children ? { children: withExtra(r.children) } : {}),
+    }));
+  const capitalRows = (rows: typeof actual.capital): import("@/components/finance/month-table").MonthTableRow[] =>
+    rows.map((r) => ({
+      key: r.key,
+      label: r.label,
+      values: r.values,
+      signed: true,
+      ...(r.children ? { children: capitalRows(r.children) } : {}),
+    }));
   const blocks: MonthTableBlock[] = [
     { key: "income", title: "Indtægter", rows: withExtra(income), note: "Ingen indtægter i kontoudtog eller budget" },
     { key: "expenses", title: "Udgifter", rows: withExtra(expenses), note: "Ingen udgifter i kontoudtog eller budget" },
@@ -72,7 +87,7 @@ function Page() {
     {
       key: "capital",
       title: "Kapital & etablering (ikke med i resultatet)",
-      rows: actual.capital.map((r) => ({ ...r, signed: true })),
+      rows: capitalRows(actual.capital),
       note: "Ingen kapitalposter",
     },
   ];

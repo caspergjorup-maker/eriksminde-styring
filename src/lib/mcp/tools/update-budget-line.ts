@@ -2,7 +2,7 @@ import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { splitMismatch } from "@/lib/budget-math";
 import { supabaseForUser, json, cleanFields } from "../supabase";
-import { lineFields, lineKind, writeAnnotations } from "./budget-shared";
+import { assertMcpSubcategory, lineFields, lineKind, writeAnnotations } from "./budget-shared";
 
 export default defineTool({
   name: "update_budget_line",
@@ -13,6 +13,7 @@ export default defineTool({
     id: z.string().uuid().describe("Budgetlinjens UUID."),
     kind: lineKind.optional(),
     category: lineFields.category.optional(),
+    subcategory_id: lineFields.subcategory_id.optional(),
     label: lineFields.label.optional(),
     annual_amount: lineFields.annual_amount.optional(),
     monthly_override: lineFields.monthly_override.optional(),
@@ -27,11 +28,18 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const current = await supabase
       .from("budget_lines")
-      .select("annual_amount, monthly_override")
+      .select("category, annual_amount, monthly_override")
       .eq("id", id)
       .maybeSingle();
     if (current.error) throw new ToolError(current.error.message);
     if (!current.data) throw new ToolError("Budgetlinjen blev ikke fundet.");
+
+    const targetCategory = fields.category ?? current.data.category;
+    if (fields.subcategory_id) {
+      await assertMcpSubcategory(supabase, targetCategory, fields.subcategory_id);
+    } else if (fields.category && fields.subcategory_id === undefined) {
+      payload["subcategory_id"] = null;
+    }
 
     const annual = fields.annual_amount ?? Number(current.data.annual_amount ?? 0);
     if (fields.monthly_override) {

@@ -26,12 +26,19 @@ function Page() {
   const { aar } = Route.useSearch();
   const d = useFinanceData(aar);
   const year = d.year;
-  const diff = difference(year ?? 0, d.budget?.lines ?? [], d.budget?.loans ?? [], d.txs);
+  const diff = difference(year ?? 0, d.budget?.lines ?? [], d.budget?.loans ?? [], d.txs, d.subcategories);
   const total = sum(diff.result);
   const lastMonth = diff.through > 0 ? MONTHS[diff.through - 1] : undefined;
 
-  const rows = (list: DifferenceRow[]) =>
-    list.map((r) => ({ key: r.key, label: r.label, values: r.values, signed: true, extra: [r.actual, r.budget] }));
+  const rows = (list: DifferenceRow[]): import("@/components/finance/month-table").MonthTableRow[] =>
+    list.map((r) => ({
+      key: r.key,
+      label: r.label,
+      values: r.values,
+      signed: true,
+      extra: [r.actual, r.budget],
+      ...(r.children ? { children: rows(r.children) } : {}),
+    }));
   const blocks: MonthTableBlock[] = [
     { key: "income", title: "Indtægter", rows: rows(diff.income), signed: true, note: "Ingen indtægter i kontoudtog eller budget" },
     { key: "expenses", title: "Udgifter", rows: rows(diff.expenses), signed: true, note: "Ingen udgifter i kontoudtog eller budget" },

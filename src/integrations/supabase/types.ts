@@ -73,6 +73,7 @@ export type Database = {
           id: string
           kind: string
           pattern: string
+          subcategory_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -81,6 +82,7 @@ export type Database = {
           id?: string
           kind: string
           pattern: string
+          subcategory_id?: string | null
         }
         Update: {
           category?: string
@@ -88,8 +90,17 @@ export type Database = {
           id?: string
           kind?: string
           pattern?: string
+          subcategory_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "bank_rules_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "finance_subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bank_transactions: {
         Row: {
@@ -104,6 +115,7 @@ export type Database = {
           statement_import_id: string | null
           statement_imported_at: string | null
           statement_order: number | null
+          subcategory_id: string | null
           text: string
         }
         ComputedFields: never
@@ -119,6 +131,7 @@ export type Database = {
           statement_import_id?: string | null
           statement_imported_at?: string | null
           statement_order?: number | null
+          subcategory_id?: string | null
           text: string
         }
         Update: {
@@ -133,9 +146,18 @@ export type Database = {
           statement_import_id?: string | null
           statement_imported_at?: string | null
           statement_order?: number | null
+          subcategory_id?: string | null
           text?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "bank_transactions_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "finance_subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       budget_lines: {
         Row: {
@@ -149,6 +171,7 @@ export type Database = {
           scenario_id: string
           sort_order: number
           source_note: string | null
+          subcategory_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -163,6 +186,7 @@ export type Database = {
           scenario_id: string
           sort_order?: number
           source_note?: string | null
+          subcategory_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -176,6 +200,7 @@ export type Database = {
           scenario_id?: string
           sort_order?: number
           source_note?: string | null
+          subcategory_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -184,6 +209,13 @@ export type Database = {
             columns: ["scenario_id"]
             isOneToOne: false
             referencedRelation: "budget_scenarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_lines_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "finance_subcategories"
             referencedColumns: ["id"]
           },
         ]
@@ -202,6 +234,7 @@ export type Database = {
           scenario_id: string
           sort_order: number
           start_date: string | null
+          subcategory_id: string | null
           term_months: number
           updated_at: string
         }
@@ -219,6 +252,7 @@ export type Database = {
           scenario_id: string
           sort_order?: number
           start_date?: string | null
+          subcategory_id?: string | null
           term_months?: number
           updated_at?: string
         }
@@ -235,6 +269,7 @@ export type Database = {
           scenario_id?: string
           sort_order?: number
           start_date?: string | null
+          subcategory_id?: string | null
           term_months?: number
           updated_at?: string
         }
@@ -244,6 +279,13 @@ export type Database = {
             columns: ["scenario_id"]
             isOneToOne: false
             referencedRelation: "budget_scenarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_loans_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "finance_subcategories"
             referencedColumns: ["id"]
           },
         ]
@@ -1025,6 +1067,37 @@ export type Database = {
           soil_type?: string | null
           updated_at?: string
           use_type?: string | null
+        }
+        Relationships: []
+      }
+      finance_subcategories: {
+        Row: {
+          archived: boolean
+          category_key: string
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          category_key: string
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          archived?: boolean
+          category_key?: string
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }

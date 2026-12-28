@@ -148,6 +148,13 @@
       "when": 1798474500917,
       "tag": "0020_liquidity_opening_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798478143515,
+      "tag": "0021_finance_subcategories",
+      "breakpoints": true
     }
   ]
 }

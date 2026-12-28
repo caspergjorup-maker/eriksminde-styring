@@ -10,6 +10,8 @@ export type MonthTableRow = {
   key: string;
   label: string;
   values: (number | null)[];
+  /** Underkategorier der kan foldes ud under en kategorirække. */
+  children?: MonthTableRow[];
   /** Tal i de ekstra kolonner efter "I alt" (f.eks. Budget og Afvigelse). */
   extra?: (number | null)[];
   /** Fremhævet resultatrække. */
@@ -74,22 +76,24 @@ export function MonthTable({
   actualThrough?: number;
 }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
   const shade = (m: number) => (m < actualThrough ? "bg-[var(--brand-50)]/70" : "");
 
   const renderRow = (
     r: MonthTableRow,
-    opts: { indent?: boolean; head?: React.ReactNode; strong?: boolean } = {},
+    opts: { indent?: "category" | "sub"; head?: React.ReactNode; strong?: boolean; rowKey?: string } = {},
   ) => {
     const strong = opts.strong || r.result;
-    const bg = r.result ? "bg-accent" : opts.strong ? "bg-muted/40" : "bg-card";
+    const bg = r.result ? "bg-accent" : opts.strong ? "bg-muted/40" : opts.indent === "sub" ? "bg-muted/15" : "bg-card";
+    const pad = opts.indent === "sub" ? "pl-14 font-normal text-muted-foreground" : opts.indent === "category" ? "pl-9 font-normal" : "";
     return (
       <tr
-        key={r.key}
+        key={opts.rowKey ?? r.key}
         className={`${bg} ${strong ? "font-semibold" : ""} ${r.result ? "border-t-2 border-border" : ""}`}
       >
         <th
           scope="row"
-          className={`sticky left-0 z-10 ${bg} px-3 py-2 text-left font-[inherit] ${opts.indent ? "pl-9 font-normal" : ""}`}
+          className={`sticky left-0 z-10 ${bg} px-3 py-2 text-left font-[inherit] ${pad}`}
         >
           {opts.head ?? r.label}
         </th>
@@ -160,7 +164,42 @@ export function MonthTable({
                     </button>
                   ),
                 })}
-                {open && b.rows.map((r) => renderRow(r, { indent: true }))}
+                {open &&
+                  b.rows.map((r) => {
+                    const rowKey = `${b.key}:${r.key}`;
+                    const hasChildren = Boolean(r.children?.length);
+                    const rowOpen = Boolean(openRows[rowKey]);
+                    return (
+                      <Fragment key={rowKey}>
+                        {renderRow(r, {
+                          indent: "category",
+                          rowKey,
+                          ...(hasChildren
+                            ? {
+                                head: (
+                                  <button
+                                    type="button"
+                                    aria-expanded={rowOpen}
+                                    onClick={() => setOpenRows((o) => ({ ...o, [rowKey]: !rowOpen }))}
+                                    className="flex items-center gap-1.5 text-left hover:text-foreground"
+                                  >
+                                    {rowOpen ? (
+                                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                    ) : (
+                                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                    )}
+                                    <span>{r.label}</span>
+                                  </button>
+                                ),
+                              }
+                            : {}),
+                        })}
+                        {hasChildren &&
+                          rowOpen &&
+                          r.children?.map((c) => renderRow(c, { indent: "sub", rowKey: `${rowKey}:${c.key}` }))}
+                      </Fragment>
+                    );
+                  })}
                 {open && b.rows.length === 0 && (
                   <tr>
                     <td colSpan={14 + extraHeads.length} className="px-3 py-2 pl-9 text-muted-foreground">

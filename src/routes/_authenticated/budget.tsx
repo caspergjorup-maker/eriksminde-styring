@@ -31,6 +31,7 @@ import {
 import { buildAmortization, calcLoan } from "@/lib/loan-math";
 import { lineMonthly, loanMonthly } from "@/lib/budget-math";
 import { categoriesFor, categoryKey, categoryLabel, categoryOrder } from "@/lib/finance-categories";
+import { listFinanceSubcategories, type FinanceSubcategory } from "@/lib/finance-subcategories.functions";
 
 function loanYearTotal(l: BudgetLoan, year: number) {
   let t = 0;
@@ -460,6 +461,7 @@ function BudgetPage() {
   const qc = useQueryClient();
   const fetchYears = useServerFn(listBudgetYears);
   const fetchBudget = useServerFn(getBudgetByYear);
+  const fetchSubs = useServerFn(listFinanceSubcategories);
   const createScenarioFn = useServerFn(createScenario);
   const copyBudgetFn = useServerFn(copyBudgetToYear);
   const updateScenarioFn = useServerFn(updateScenario);
@@ -480,6 +482,11 @@ function BudgetPage() {
     queryKey: ["budget-years"],
     queryFn: () => fetchYears(),
   });
+  const subsQ = useQuery({
+    queryKey: ["finance-subcategories"],
+    queryFn: () => fetchSubs(),
+  });
+  const subcategories = subsQ.data ?? [];
 
   const years = yearsQ.data ?? [];
   const thisYear = new Date().getFullYear();
@@ -557,8 +564,8 @@ function BudgetPage() {
   );
   const result = totalIncome - totalExpense - totalLoanPayments;
 
-  const overviewIncome = budgetRows(currentYear ?? thisYear, lines, loans).income;
-  const overviewExpenses = budgetExpenseRows(currentYear ?? thisYear, lines, loans);
+  const overviewIncome = budgetRows(currentYear ?? thisYear, lines, loans, subcategories).income;
+  const overviewExpenses = budgetExpenseRows(currentYear ?? thisYear, lines, loans, subcategories);
   const incomeMonths = sumRows(overviewIncome);
   const expenseMonths = sumRows(overviewExpenses);
   const overviewBlocks: MonthTableBlock[] = [
@@ -679,6 +686,7 @@ function BudgetPage() {
             scenarioId={scenario.id}
             lines={incomes}
             monthlyView={monthlyView}
+            subcategories={subcategories}
           />
 
           <LinesTable
@@ -687,9 +695,10 @@ function BudgetPage() {
             scenarioId={scenario.id}
             lines={expenses}
             monthlyView={monthlyView}
+            subcategories={subcategories}
           />
 
-          <LoansSection scenarioId={scenario.id} loans={loans} year={scenario.year} />
+          <LoansSection scenarioId={scenario.id} loans={loans} year={scenario.year} subcategories={subcategories} />
 
           <div className="border-t border-border">
             <div className="py-3">
@@ -962,12 +971,14 @@ function LinesTable({
   scenarioId,
   lines,
   monthlyView,
+  subcategories,
 }: {
   title: string;
   kind: "income" | "expense";
   scenarioId: string;
   lines: BudgetLine[];
   monthlyView: boolean;
+  subcategories: FinanceSubcategory[];
 }) {
   const qc = useQueryClient();
   const createFn = useServerFn(createBudgetLine);
@@ -988,6 +999,7 @@ function LinesTable({
       scenario_id: string;
       kind: "income" | "expense";
       category: string;
+      subcategory_id?: string | null;
       label: string;
       annual_amount: number;
       monthly_override: number[] | null;
@@ -1009,6 +1021,7 @@ function LinesTable({
     mutationFn: (data: {
       id: string;
       category?: string;
+      subcategory_id?: string | null;
       label?: string;
       annual_amount?: number;
       monthly_override?: number[] | null;
@@ -1175,24 +1188,56 @@ function LinesTable({
                     />
                   </TableCell>
                   <TableCell className="p-1">
-                    <Select
-                      value={categoryKey(l.category)}
-                      onValueChange={(v) => updateMut.mutate({ id: l.id, category: v })}
-                    >
-                      <SelectTrigger
-                        aria-label={`Kategori for ${l.label}`}
-                        className="h-8 border-transparent bg-transparent shadow-none text-sm text-muted-foreground hover:border-border"
+                    <div className="space-y-0.5">
+                      <Select
+                        value={categoryKey(l.category)}
+                        onValueChange={(v) => updateMut.mutate({ id: l.id, category: v, subcategory_id: null })}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {options.map((c) => (
-                          <SelectItem key={c.key} value={c.key}>
-                            {c.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <SelectTrigger
+                          aria-label={`Kategori for ${l.label}`}
+                          className="h-7 border-transparent bg-transparent shadow-none text-sm text-muted-foreground hover:border-border"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {options.map((c) => (
+                            <SelectItem key={c.key} value={c.key}>
+                              {c.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {(() => {
+                        const cat = categoryKey(l.category);
+                        const subs = subcategories.filter(
+                          (s) => s.category_key === cat && (!s.archived || s.id === l.subcategory_id),
+                        );
+                        if (subs.length === 0) return null;
+                        return (
+                          <Select
+                            value={l.subcategory_id ?? "__none__"}
+                            onValueChange={(v) =>
+                              updateMut.mutate({ id: l.id, subcategory_id: v === "__none__" ? null : v })
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label={`Underkategori for ${l.label}`}
+                              className="h-6 border-transparent bg-transparent shadow-none text-xs text-muted-foreground hover:border-border"
+                            >
+                              <SelectValue placeholder="Underkategori" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__none__">Ingen underkategori</SelectItem>
+                              {subs.map((s) => (
+                                <SelectItem key={s.id} value={s.id}>
+                                  {s.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        );
+                      })()}
+                    </div>
                   </TableCell>
                   {monthlyView ? (
                     <>
@@ -1331,6 +1376,7 @@ function LinesTable({
           initial={null}
           defaultCategory={creating}
           kind={kind}
+          subcategories={subcategories}
           onSubmit={(v) =>
             createMut.mutate({ scenario_id: scenarioId, kind, sort_order: lines.length, ...v })
           }
@@ -1344,6 +1390,7 @@ function LinesTable({
           title="Rediger linje"
           initial={editing}
           kind={kind}
+          subcategories={subcategories}
           onSubmit={(v) => updateMut.mutate({ id: editing.id, ...v })}
         />
       )}
@@ -1373,6 +1420,7 @@ function LineDialog({
   initial,
   defaultCategory,
   kind,
+  subcategories,
   onSubmit,
 }: {
   open: boolean;
@@ -1381,8 +1429,10 @@ function LineDialog({
   initial: BudgetLine | null;
   defaultCategory?: string;
   kind: "income" | "expense";
+  subcategories: FinanceSubcategory[];
   onSubmit: (v: {
     category: string;
+    subcategory_id: string | null;
     label: string;
     annual_amount: number;
     monthly_override: number[] | null;
@@ -1393,11 +1443,15 @@ function LineDialog({
   const [category, setCategory] = useState(
     initial ? categoryKey(initial.category) : (defaultCategory ?? "andet"),
   );
+  const [subcategoryId, setSubcategoryId] = useState<string>(initial?.subcategory_id ?? "__none__");
   const [annual, setAnnual] = useState(String(initial?.annual_amount ?? 0));
   const [source, setSource] = useState(initial?.source_note ?? "");
   const [useMonthly, setUseMonthly] = useState(!!initial?.monthly_override);
   const [monthly, setMonthly] = useState<string[]>(
     initial?.monthly_override?.map((n) => String(n)) ?? Array(12).fill("0"),
+  );
+  const availableSubs = subcategories.filter(
+    (s) => s.category_key === category && (!s.archived || s.id === subcategoryId),
   );
 
   const submit = () => {
@@ -1407,6 +1461,7 @@ function LineDialog({
     onSubmit({
       label: label.trim(),
       category,
+      subcategory_id: subcategoryId === "__none__" ? null : subcategoryId,
       annual_amount: annualNum,
       monthly_override: override,
       source_note: source.trim() || null,
@@ -1426,7 +1481,13 @@ function LineDialog({
           </div>
           <div>
             <Label>Kategori</Label>
-            <Select value={category} onValueChange={setCategory}>
+            <Select
+              value={category}
+              onValueChange={(v) => {
+                setCategory(v);
+                setSubcategoryId("__none__");
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -1439,6 +1500,24 @@ function LineDialog({
               </SelectContent>
             </Select>
           </div>
+          {availableSubs.length > 0 && (
+            <div>
+              <Label>Underkategori</Label>
+              <Select value={subcategoryId} onValueChange={setSubcategoryId}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Ingen</SelectItem>
+                  {availableSubs.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {!useMonthly && (
             <div>
               <Label>Beløb pr. år (kr.)</Label>
@@ -1495,10 +1574,12 @@ function LoansSection({
   scenarioId,
   loans,
   year,
+  subcategories,
 }: {
   scenarioId: string;
   loans: BudgetLoan[];
   year: number;
+  subcategories: FinanceSubcategory[];
 }) {
   const qc = useQueryClient();
   const createFn = useServerFn(createLoan);
@@ -1516,6 +1597,7 @@ function LoansSection({
     mutationFn: (data: {
       scenario_id: string;
       name: string;
+      subcategory_id?: string | null;
       monthly_payment: number;
       payment_frequency: PaymentFrequency;
       sort_order: number;
@@ -1542,6 +1624,7 @@ function LoansSection({
     mutationFn: (data: {
       id: string;
       name?: string;
+      subcategory_id?: string | null;
       monthly_payment?: number;
       payment_frequency?: PaymentFrequency;
     }) =>
@@ -1594,7 +1677,37 @@ function LoansSection({
               return (
                 <TableRow key={l.id}>
                   <TableCell className="font-medium break-words">{l.name}</TableCell>
-                  <TableCell className="text-muted-foreground">Finansiering</TableCell>
+                  <TableCell className="p-1">
+                    {(() => {
+                      const loanSubs = subcategories.filter(
+                        (s) => s.category_key === "finansiering" && (!s.archived || s.id === l.subcategory_id),
+                      );
+                      if (loanSubs.length === 0) return <span className="text-muted-foreground px-2">Finansiering</span>;
+                      return (
+                        <Select
+                          value={l.subcategory_id ?? "__none__"}
+                          onValueChange={(v) =>
+                            updateMut.mutate({ id: l.id, subcategory_id: v === "__none__" ? null : v })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label={`Underkategori for ${l.name}`}
+                            className="h-7 border-transparent bg-transparent shadow-none text-xs text-muted-foreground hover:border-border"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">Finansiering</SelectItem>
+                            {loanSubs.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      );
+                    })()}
+                  </TableCell>
                   {months.map((v, m) => (
                     <TableCell key={m} className="text-right tabular-nums">
                       {v !== 0 ? formatDKK(v) : <span className="text-muted-foreground">–</span>}
@@ -1673,6 +1786,7 @@ function LoansSection({
           title="Nyt lån"
           year={year}
           initial={null}
+          subcategories={subcategories}
           onSubmit={(v) =>
             createMut.mutate({ scenario_id: scenarioId, sort_order: loans.length, ...v })
           }
@@ -1686,6 +1800,7 @@ function LoansSection({
           title="Rediger lån"
           year={year}
           initial={editing}
+          subcategories={subcategories}
           onSubmit={(v) => updateMut.mutate({ id: editing.id, ...v })}
         />
       )}
@@ -1716,6 +1831,7 @@ function LoanDialog({
   title,
   year,
   initial,
+  subcategories,
   onSubmit,
 }: {
   open: boolean;
@@ -1723,12 +1839,22 @@ function LoanDialog({
   title: string;
   year: number;
   initial: BudgetLoan | null;
-  onSubmit: (v: { name: string; monthly_payment: number; payment_frequency: PaymentFrequency }) => void;
+  subcategories: FinanceSubcategory[];
+  onSubmit: (v: {
+    name: string;
+    subcategory_id: string | null;
+    monthly_payment: number;
+    payment_frequency: PaymentFrequency;
+  }) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [subcategoryId, setSubcategoryId] = useState<string>(initial?.subcategory_id ?? "__none__");
   const [frequency, setFrequency] = useState<PaymentFrequency>(initial?.payment_frequency ?? "monthly");
   const [monthly, setMonthly] = useState(
     initial ? String(initial.monthly_payment ?? Math.round(calcLoan(initial).monthlyPayment)) : "",
+  );
+  const loanSubs = subcategories.filter(
+    (s) => s.category_key === "finansiering" && (!s.archived || s.id === subcategoryId),
   );
 
   const monthlyNum = Number(monthly) || 0;
@@ -1767,6 +1893,24 @@ function LoanDialog({
               placeholder="Fx Realkreditlån (Nykredit)"
             />
           </div>
+          {loanSubs.length > 0 && (
+            <div>
+              <Label>Underkategori</Label>
+              <Select value={subcategoryId} onValueChange={setSubcategoryId}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Ingen</SelectItem>
+                  {loanSubs.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div>
             <Label>Betaling</Label>
             <select
@@ -1801,7 +1945,12 @@ function LoanDialog({
           <Button
             disabled={!name.trim() || monthlyNum <= 0}
             onClick={() =>
-              onSubmit({ name: name.trim(), monthly_payment: monthlyNum, payment_frequency: frequency })
+              onSubmit({
+                name: name.trim(),
+                subcategory_id: subcategoryId === "__none__" ? null : subcategoryId,
+                monthly_payment: monthlyNum,
+                payment_frequency: frequency,
+              })
             }
           >
             Gem

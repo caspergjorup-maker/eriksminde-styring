@@ -749,7 +749,7 @@
       {
         "name": "read_farm_data",
         "title": "Læs gårdens data",
-        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), forest_parcels (Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart), forest_activities (Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen), firewood_stacks (Brændestabler; volume_rm er rummeter, status toerrer, klar eller opbrugt, building_id er bygningen stablen står ved).",
+        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), finance_subcategories (Underkategorier i økonomien; category_key peger på hovedkategorien, archived=true betyder skjult), forest_parcels (Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart), forest_activities (Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen), firewood_stacks (Brændestabler; volume_rm er rummeter, status toerrer, klar eller opbrugt, building_id er bygningen stablen står ved).",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -778,6 +778,7 @@
                 "budget_scenarios",
                 "budget_lines",
                 "budget_loans",
+                "finance_subcategories",
                 "forest_parcels",
                 "forest_activities",
                 "firewood_stacks"
@@ -889,6 +890,7 @@
                 "budget_scenarios",
                 "budget_lines",
                 "budget_loans",
+                "finance_subcategories",
                 "forest_parcels",
                 "forest_activities",
                 "firewood_stacks"
@@ -2821,6 +2823,19 @@
                 "andet"
               ]
             },
+            "subcategory_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Valgfri underkategori-UUID fra finance_subcategories, som skal høre til hovedkategorien."
+            },
             "monthly_override": {
               "anyOf": [
                 {
@@ -2917,6 +2932,19 @@
               ],
               "description": "Kategori fra det fælles katalog, som Budget, Faktisk og Prognose deler. Brug andet, hvis ingen passer."
             },
+            "subcategory_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Valgfri underkategori-UUID fra finance_subcategories, som skal høre til hovedkategorien."
+            },
             "label": {
               "type": "string",
               "minLength": 1,
@@ -2992,6 +3020,19 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "subcategory_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Valgfri underkategori-UUID under hovedkategorien finansiering."
             },
             "principal": {
               "type": "number",
@@ -3100,6 +3141,19 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "subcategory_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Valgfri underkategori-UUID under hovedkategorien finansiering."
             },
             "principal": {
               "type": "number",

@@ -10,7 +10,6 @@ export const FINANCE_CATEGORIES: readonly FinanceCategory[] = [
   { key: "jagtleje", label: "Jagtleje", kinds: ["income"] },
   { key: "skov", label: "Skov", kinds: ["income", "expense"] },
   { key: "halm", label: "Halm", kinds: ["income"] },
-  { key: "eu-tilskud", label: "EU-tilskud", kinds: ["income"] },
   { key: "forsikring", label: "Forsikring", kinds: ["expense"] },
   { key: "ejendomsskat", label: "Ejendomsskat", kinds: ["expense"] },
   { key: "energi", label: "Energi og vand", kinds: ["expense"] },

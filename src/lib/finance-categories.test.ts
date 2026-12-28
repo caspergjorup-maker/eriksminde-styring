@@ -12,8 +12,10 @@ describe("økonomikategorier", () => {
     expect(categoryKey(null)).toBe("andet");
     expect(categoryKey("noget helt andet")).toBe("andet");
   });
-  it("viser samme navn alle steder", () => {
-    expect(categoryLabel("eu-tilskud")).toBe("EU-tilskud");
+  it("har ikke EU-tilskud som kategori", () => {
+    expect(categoriesFor("income").map((c) => c.key)).not.toContain("eu-tilskud");
+    expect(BUDGET_CATEGORY_KEYS).not.toContain("eu-tilskud");
+    expect(categoryLabel("eu-tilskud")).toBe("Andet");
   });
   it("holder kapitalkategorier ude af budgettet", () => {
     expect(BUDGET_CATEGORY_KEYS).not.toContain("indskud");

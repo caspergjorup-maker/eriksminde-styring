@@ -154,6 +154,39 @@ export function forecast(year: number, lines: BudgetLine[], loans: BudgetLoan[],
   };
 }
 
+export type DifferenceRow = { key: string; label: string; values: (number | null)[]; actual: number; budget: number };
+
+/** Difference: faktisk mod budget måned for måned, kun for de måneder kontoudtogene dækker helt. Positiv er bedre end budgettet. */
+export function difference(year: number, lines: BudgetLine[], loans: BudgetLoan[], txs: FinanceTx[]) {
+  const through = actualThrough(year, txs);
+  const a = actualRows(year, txs);
+  const toDate = (xs: readonly number[]) => sum(xs.slice(0, through));
+  const rows = (actual: MonthRow[], budget: MonthRow[], better: 1 | -1): DifferenceRow[] =>
+    compareRows(actual, budget, better).map(({ key, label }) => {
+      const av = actual.find((r) => r.key === key)?.values ?? zeros();
+      const bv = budget.find((r) => r.key === key)?.values ?? zeros();
+      return {
+        key,
+        label,
+        values: MONTHS.map((_, m) => (m < through ? better * ((av[m] ?? 0) - (bv[m] ?? 0)) : null)),
+        actual: toDate(av),
+        budget: toDate(bv),
+      };
+    });
+  const income = rows(a.income, budgetRows(year, lines, loans).income, 1);
+  const expenses = rows(a.expenses, budgetExpenseRows(year, lines, loans), -1);
+  const inc = sumRows(income);
+  const exp = sumRows(expenses);
+  return {
+    through,
+    income,
+    expenses,
+    result: MONTHS.map((_, m) => (m < through ? (inc[m] ?? 0) + (exp[m] ?? 0) : null)),
+    actualResult: sum(income.map((r) => r.actual)) - sum(expenses.map((r) => r.actual)),
+    budgetResult: sum(income.map((r) => r.budget)) - sum(expenses.map((r) => r.budget)),
+  };
+}
+
 /** Første måned med i likviditeten: overtagelsen i oktober 2026, ellers januar. */
 export const liquidityFirstMonth = (year: number): number => (year === 2026 ? 9 : 0);
 

@@ -8,6 +8,7 @@ import {
   Layers,
   Trees,
   ClipboardList,
+  Scale,
   Landmark,
   LineChart,
   FileText,
@@ -62,6 +63,7 @@ const sections: Section[] = [
     items: [
       { label: "Budget", to: "/budget", icon: Calculator },
       { label: "Faktisk", to: "/faktisk", icon: ClipboardList },
+      { label: "Difference", to: "/difference", icon: Scale },
       { label: "Prognose", to: "/prognose", icon: LineChart },
       { label: "Likviditet", to: "/likviditet", icon: Wallet },
       { label: "Kontoudtog", to: "/kontoudtog", icon: Landmark },

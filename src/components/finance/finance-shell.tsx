@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Fælles sidetop for Budget, Faktisk, Prognose og Likviditet: samme faner, årsvælger og nøgletal på alle fire. */
+/** Fælles sidetop for Budget, Faktisk, Difference, Prognose og Likviditet: samme faner, årsvælger og nøgletal på alle. */
 
 const TABS = [
   { to: "/budget", label: "Budget" },
   { to: "/faktisk", label: "Faktisk" },
+  { to: "/difference", label: "Difference" },
   { to: "/prognose", label: "Prognose" },
   { to: "/likviditet", label: "Likviditet" },
 ] as const;

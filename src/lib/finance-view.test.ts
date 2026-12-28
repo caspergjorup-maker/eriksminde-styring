@@ -7,6 +7,7 @@ import {
   compareRows,
   budgetExpenseRows,
   budgetRows,
+  difference,
   forecast,
   liquidityYears,
   pickYear,
@@ -97,6 +98,26 @@ describe("prognose", () => {
     expect(andet?.diff).toBeCloseTo(-400);
     const all = [...f.income, ...f.expenses];
     expect(sum(all.map((r) => r.diff))).toBeCloseTo(sum(f.diff));
+  });
+});
+
+describe("difference", () => {
+  it("viser faktisk mod budget for de dækkede måneder, og positiv er bedre end budgettet", () => {
+    const d = difference(2027, [line("income", "jagtleje", 12000), line("expense", "andet", 2400)], [loan], txs);
+    expect(d.through).toBe(2);
+    // Jagtleje: 5000 ind i januar mod 1000 i budget, intet i februar mod 1000.
+    expect(d.income[0]?.values.slice(0, 3)).toEqual([4000, -1000, null]);
+    // Andet: ingen udgift i januar mod 200 i budget er bedre; 800 i februar mod 200 er dårligere.
+    const andet = d.expenses.find((r) => r.key === "andet");
+    expect(andet?.values[0]).toBeCloseTo(200);
+    expect(andet?.values[1]).toBeCloseTo(-600);
+    expect(andet?.actual).toBe(800);
+    expect(andet?.budget).toBeCloseTo(400);
+    // Resultat til dato: faktisk 4200 mod budget −400 (2000 ind, 400 ud, 2000 i lån).
+    expect(d.actualResult).toBe(4200);
+    expect(d.budgetResult).toBeCloseTo(-400);
+    expect(sum(d.result)).toBeCloseTo(4600);
+    expect(d.result[2]).toBeNull();
   });
 });
 

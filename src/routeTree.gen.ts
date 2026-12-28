@@ -19,6 +19,7 @@ import { Route as AuthenticatedBogfoertRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedBraendeRouteImport } from './routes/_authenticated/braende'
 import { Route as AuthenticatedBudgetRouteImport } from './routes/_authenticated/budget'
 import { Route as AuthenticatedBygningerRouteImport } from './routes/_authenticated/bygninger'
+import { Route as AuthenticatedDifferenceRouteImport } from './routes/_authenticated/difference'
 import { Route as AuthenticatedDokumenterRouteImport } from './routes/_authenticated/dokumenter'
 import { Route as AuthenticatedFaktiskRouteImport } from './routes/_authenticated/faktisk'
 import { Route as AuthenticatedFakturakladderRouteImport } from './routes/_authenticated/fakturakladder'
@@ -91,6 +92,11 @@ const AuthenticatedBudgetRoute = AuthenticatedBudgetRouteImport.update({
 const AuthenticatedBygningerRoute = AuthenticatedBygningerRouteImport.update({
   id: '/bygninger',
   path: '/bygninger',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDifferenceRoute = AuthenticatedDifferenceRouteImport.update({
+  id: '/difference',
+  path: '/difference',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDokumenterRoute = AuthenticatedDokumenterRouteImport.update({
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/braende': typeof AuthenticatedBraendeRoute
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
+  '/difference': typeof AuthenticatedDifferenceRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
   '/faktisk': typeof AuthenticatedFaktiskRoute
   '/fakturakladder': typeof AuthenticatedFakturakladderRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/braende': typeof AuthenticatedBraendeRoute
   '/budget': typeof AuthenticatedBudgetRoute
   '/bygninger': typeof AuthenticatedBygningerRoute
+  '/difference': typeof AuthenticatedDifferenceRoute
   '/dokumenter': typeof AuthenticatedDokumenterRoute
   '/faktisk': typeof AuthenticatedFaktiskRoute
   '/fakturakladder': typeof AuthenticatedFakturakladderRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/_authenticated/braende': typeof AuthenticatedBraendeRoute
   '/_authenticated/budget': typeof AuthenticatedBudgetRoute
   '/_authenticated/bygninger': typeof AuthenticatedBygningerRoute
+  '/_authenticated/difference': typeof AuthenticatedDifferenceRoute
   '/_authenticated/dokumenter': typeof AuthenticatedDokumenterRoute
   '/_authenticated/faktisk': typeof AuthenticatedFaktiskRoute
   '/_authenticated/fakturakladder': typeof AuthenticatedFakturakladderRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/braende'
     | '/budget'
     | '/bygninger'
+    | '/difference'
     | '/dokumenter'
     | '/faktisk'
     | '/fakturakladder'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/braende'
     | '/budget'
     | '/bygninger'
+    | '/difference'
     | '/dokumenter'
     | '/faktisk'
     | '/fakturakladder'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/_authenticated/braende'
     | '/_authenticated/budget'
     | '/_authenticated/bygninger'
+    | '/_authenticated/difference'
     | '/_authenticated/dokumenter'
     | '/_authenticated/faktisk'
     | '/_authenticated/fakturakladder'
@@ -505,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/bygninger'
       fullPath: '/bygninger'
       preLoaderRoute: typeof AuthenticatedBygningerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/difference': {
+      id: '/_authenticated/difference'
+      path: '/difference'
+      fullPath: '/difference'
+      preLoaderRoute: typeof AuthenticatedDifferenceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dokumenter': {
@@ -677,6 +696,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBraendeRoute: typeof AuthenticatedBraendeRoute
   AuthenticatedBudgetRoute: typeof AuthenticatedBudgetRoute
   AuthenticatedBygningerRoute: typeof AuthenticatedBygningerRoute
+  AuthenticatedDifferenceRoute: typeof AuthenticatedDifferenceRoute
   AuthenticatedDokumenterRoute: typeof AuthenticatedDokumenterRoute
   AuthenticatedFaktiskRoute: typeof AuthenticatedFaktiskRoute
   AuthenticatedFakturakladderRoute: typeof AuthenticatedFakturakladderRoute
@@ -705,6 +725,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBraendeRoute: AuthenticatedBraendeRoute,
   AuthenticatedBudgetRoute: AuthenticatedBudgetRoute,
   AuthenticatedBygningerRoute: AuthenticatedBygningerRoute,
+  AuthenticatedDifferenceRoute: AuthenticatedDifferenceRoute,
   AuthenticatedDokumenterRoute: AuthenticatedDokumenterRoute,
   AuthenticatedFaktiskRoute: AuthenticatedFaktiskRoute,
   AuthenticatedFakturakladderRoute: AuthenticatedFakturakladderRoute,

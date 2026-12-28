@@ -25,6 +25,8 @@ export type MonthTableSection = {
   title: string;
   rows: MonthTableRow[];
   note?: string;
+  /** Farv sektionens sum efter fortegn. */
+  signed?: boolean;
 };
 
 export type MonthTableBlock = MonthTableRow | MonthTableSection;
@@ -137,6 +139,7 @@ export function MonthTable({
               key: b.key,
               label: b.title,
               values: sumRows(b.rows),
+              ...(b.signed ? { signed: true } : {}),
               extra: extraHeads.map((_, i) =>
                 b.rows.some((r) => r.extra?.[i] != null) ? sum(b.rows.map((r) => r.extra?.[i] ?? 0)) : null,
               ),

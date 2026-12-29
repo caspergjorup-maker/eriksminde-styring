@@ -1,5 +1,5 @@
 import { FinanceHeader, KpiCards, signTone } from "@/components/finance/finance-shell";
-import { MonthTable, type MonthTableBlock } from "@/components/finance/month-table";
+import { MonthTable, type MonthTableBlock, type MonthTableRow } from "@/components/finance/month-table";
 import { budgetRows, budgetExpenseRows, sumRows, parseFinanceSearch, pickYear } from "@/lib/finance-view";
 import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -124,7 +124,7 @@ function scaleRounded(values: number[], factor: number, target: number): number[
   return out;
 }
 
-function EditableNumber({ value, onCommit }: { value: number; onCommit: (n: number) => void }) {
+function EditableNumber({ value, onCommit, ariaLabel }: { value: number; onCommit: (n: number) => void; ariaLabel?: string }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const commit = () => {
@@ -136,6 +136,7 @@ function EditableNumber({ value, onCommit }: { value: number; onCommit: (n: numb
     return (
       <input
         autoFocus
+        aria-label={ariaLabel}
         inputMode="decimal"
         className="w-full min-w-16 text-right tabular-nums bg-background border border-[var(--brand-500)] rounded px-1.5 py-0.5 outline-none"
         value={text}
@@ -152,6 +153,7 @@ function EditableNumber({ value, onCommit }: { value: number; onCommit: (n: numb
   return (
     <Button
       type="button"
+      aria-label={ariaLabel}
       title="Klik for at rette"
       variant="ghost"
       className="h-auto w-full justify-end text-right tabular-nums rounded-none px-2 py-1 cursor-text font-normal hover:bg-muted focus:ring-ring"
@@ -164,7 +166,7 @@ function EditableNumber({ value, onCommit }: { value: number; onCommit: (n: numb
         setEditing(true);
       }}
     >
-      {formatDKK(value)}
+      {ariaLabel ? Math.round(value).toLocaleString("da-DK") : formatDKK(value)}
     </Button>
   );
 }
@@ -474,8 +476,7 @@ function BudgetPage() {
   const setSelectedYear = (y: number | null) => {
     void navigate({ to: ".", search: y === null ? {} : { aar: y } });
   };
-  const [monthlyView, setMonthlyView] = useState(true);
-  const [editingBudget, setEditingBudget] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
 
   const yearsQ = useQuery({
@@ -614,13 +615,15 @@ function BudgetPage() {
 
       {scenario && (
         <>
-          {editingBudget && (
+          <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+            <DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>Budgetindstillinger</DialogTitle></DialogHeader>
             <ScenarioHeader
               scenario={scenario}
               onUpdate={(patch) => updateScenarioMut.mutate({ id: scenario.id, ...patch })}
               onDelete={() => deleteYearMut.mutate(scenario.year)}
             />
-          )}
+            </DialogContent>
+          </Dialog>
 
           <KpiCards
             items={[
@@ -631,164 +634,17 @@ function BudgetPage() {
             ]}
           />
 
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              Budget {scenario.year} · Beløb i kr.
-            </h2>
-            <div className="flex items-center gap-3 flex-wrap">
-              <Button size="sm" variant="outline" aria-pressed={editingBudget} onClick={() => setEditingBudget((v) => !v)}>
-                {editingBudget ? <List className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                {editingBudget ? "Vis oversigt" : "Ret budget"}
-              </Button>
-            {editingBudget && <div
-              role="group"
-              aria-label="Budgetvisning"
-              className="flex gap-1 rounded-md border border-border p-1"
-            >
-              <Button
-                size="sm"
-                variant={monthlyView ? "secondary" : "ghost"}
-                aria-pressed={monthlyView}
-                onClick={() => setMonthlyView(true)}
-              >
-                <CalendarDays className="h-4 w-4" /> Månedsvisning
-              </Button>
-              <Button
-                size="sm"
-                variant={!monthlyView ? "secondary" : "ghost"}
-                aria-pressed={!monthlyView}
-                onClick={() => setMonthlyView(false)}
-              >
-                <List className="h-4 w-4" /> Årsvisning
-              </Button>
-            </div>}
-            </div>
-          </div>
-
-          {!editingBudget ? (
-            <>
-              <MonthTable
-                ariaLabel={`Budgettal ${scenario.year}`}
-                firstColumn="Kategori"
-                blocks={overviewBlocks}
-              />
-              <p className="text-xs text-muted-foreground">
-                Låneydelser indgår i Finansiering og lån. Klik på Ret budget for at ændre poster, månedsfordeling og lån.
-              </p>
-            </>
-          ) : (
-          <>
-          <MissingLinesBanner year={scenario.year} />
-
-          <LinesTable
-            title="Indtægter"
-            kind="income"
+          <BudgetOverview
+            key={scenario.id}
             scenarioId={scenario.id}
-            lines={incomes}
-            monthlyView={monthlyView}
+            year={scenario.year}
+            lines={lines}
+            loans={loans}
             subcategories={subcategories}
+            blocks={overviewBlocks}
+            onSettings={() => setSettingsOpen(true)}
           />
 
-          <LinesTable
-            title="Driftsudgifter"
-            kind="expense"
-            scenarioId={scenario.id}
-            lines={expenses}
-            monthlyView={monthlyView}
-            subcategories={subcategories}
-          />
-
-          <LoansSection scenarioId={scenario.id} loans={loans} year={scenario.year} subcategories={subcategories} />
-
-          <div className="border-t border-border">
-            <div className="py-3">
-              <h2 className="font-semibold text-brand-900">Resultat pr. måned</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Indtægter − driftsudgifter − låneydelser
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <Table className={MONTHLY_TABLE_CLASS} aria-label="Resultat pr. måned">
-                <MonthlyColumns />
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Post</TableHead>
-                    <TableHead aria-label="Kategori" />
-                    {MONTHS.map((m) => (
-                      <TableHead key={m} className="w-[92px] text-right">
-                        {m}
-                      </TableHead>
-                    ))}
-                    <TableHead className="text-right font-semibold bg-muted">I alt</TableHead>
-                    <TableHead aria-label="Handlinger" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(() => {
-                    const incomeM = MONTHS.map((_, m) =>
-                      incomes.reduce((s, l) => s + lineMonthly(l, m), 0),
-                    );
-                    const expenseM = MONTHS.map((_, m) =>
-                      expenses.reduce((s, l) => s + lineMonthly(l, m), 0),
-                    );
-                    const loanM = MONTHS.map((_, m) =>
-                      loans.reduce((s, l) => s + loanMonthly(l, scenario.year, m), 0),
-                    );
-                    const resultM = MONTHS.map((_, m) => incomeM[m] - expenseM[m] - loanM[m]);
-                    const rows: Array<{
-                      label: string;
-                      values: number[];
-                      bold?: boolean;
-                      signed?: boolean;
-                    }> = [
-                      { label: "Indtægter", values: incomeM },
-                      { label: "Driftsudgifter", values: expenseM },
-                      { label: "Låneydelser", values: loanM },
-                      { label: "Resultat", values: resultM, bold: true, signed: true },
-                    ];
-                    return rows.map((r) => (
-                      <TableRow
-                        key={r.label}
-                        className={r.bold ? "bg-accent font-semibold border-t-2 border-border" : ""}
-                      >
-                        <TableCell className={r.bold ? "font-semibold" : ""}>{r.label}</TableCell>
-                        <TableCell />
-                        {r.values.map((v, m) => (
-                          <TableCell key={m} className="text-right tabular-nums">
-                            {v !== 0 ? (
-                              <span
-                                className={
-                                  r.signed && v < 0
-                                    ? "text-destructive"
-                                    : r.bold && v >= 0
-                                      ? "text-brand-700"
-                                      : r.bold
-                                        ? "text-destructive"
-                                        : ""
-                                }
-                              >
-                                {r.signed && v > 0 ? "+" : ""}
-                                {formatDKK(v)}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">–</span>
-                            )}
-                          </TableCell>
-                        ))}
-                        <TableCell className="text-right tabular-nums font-semibold">
-                          {r.signed && r.values.reduce((s, x) => s + x, 0) >= 0 ? "+" : ""}
-                          {formatDKK(r.values.reduce((s, x) => s + x, 0))}
-                        </TableCell>
-                        <TableCell />
-                      </TableRow>
-                    ));
-                  })()}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-          </>
-          )}
         </>
       )}
 
@@ -804,6 +660,151 @@ function BudgetPage() {
       )}
     </div>
   );
+}
+
+function BudgetOverview({ scenarioId, year, lines, loans, subcategories, blocks, onSettings }: {
+  scenarioId: string;
+  year: number;
+  lines: BudgetLine[];
+  loans: BudgetLoan[];
+  subcategories: FinanceSubcategory[];
+  blocks: MonthTableBlock[];
+  onSettings: () => void;
+}) {
+  const qc = useQueryClient();
+  const updateFn = useServerFn(updateBudgetLine);
+  const createFn = useServerFn(createBudgetLine);
+  const removeFn = useServerFn(deleteBudgetLine);
+  const updateLoanFn = useServerFn(updateLoan);
+  const createLoanFn = useServerFn(createLoan);
+  const [editing, setEditing] = useState<BudgetLine | null>(null);
+  const [creating, setCreating] = useState<"income" | "expense" | null>(null);
+  const [editingLoan, setEditingLoan] = useState<BudgetLoan | null>(null);
+  const [creatingLoan, setCreatingLoan] = useState(false);
+  const [removing, setRemoving] = useState<BudgetLine | null>(null);
+  const [includeFuture, setIncludeFuture] = useState(true);
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["budget-year"] });
+  const updateMut = useMutation({
+    mutationFn: (data: { id: string; category?: string; subcategory_id?: string | null; label?: string; annual_amount?: number; monthly_override?: number[] | null; source_note?: string | null }) => updateFn({ data }),
+    onSuccess: () => { void invalidate(); setEditing(null); toast.success("Budgetpost gemt"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const createMut = useMutation({
+    mutationFn: (data: { scenario_id: string; kind: "income" | "expense"; category: string; subcategory_id: string | null; label: string; annual_amount: number; monthly_override: number[] | null; source_note: string | null; sort_order: number; include_future: boolean }) => createFn({ data }),
+    onSuccess: (res) => {
+      void invalidate(); setCreating(null);
+      toast.success(res.futureYears.length ? `Post tilføjet – også i ${res.futureYears.join(", ")}` : "Post tilføjet");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => removeFn({ data: { id } }),
+    onSuccess: () => { void invalidate(); setRemoving(null); toast.success("Post slettet"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const loanMut = useMutation({
+    mutationFn: (data: { id: string; name: string; subcategory_id: string | null; monthly_payment: number; payment_frequency: PaymentFrequency }) => updateLoanFn({ data }),
+    onSuccess: () => { void invalidate(); setEditingLoan(null); toast.success("Lån gemt"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const newLoanMut = useMutation({
+    mutationFn: (data: { scenario_id: string; name: string; subcategory_id: string | null; monthly_payment: number; payment_frequency: PaymentFrequency; sort_order: number; principal: number; interest_rate: number; term_months: number; loan_type: LoanType; start_date: string; notes: string | null }) => createLoanFn({ data }),
+    onSuccess: () => { void invalidate(); setCreatingLoan(false); toast.success("Lån tilføjet"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // Only individual posts are editable; category and subcategory totals stay calculated.
+  const lineMap = new Map(lines.map((l) => [`line:${l.id}`, l]));
+  const loanMap = new Map(loans.map((l) => [`loan:${l.id}`, l]));
+  const editableBlocks = blocks.map((b): MonthTableBlock => {
+    if (!("rows" in b)) return b;
+    return { ...b, rows: b.rows.map((r) => {
+      const categoryLines = lines.filter((l) => l.kind === b.key && categoryKey(l.category) === r.key);
+      // Section keys are plural for expenses, unlike the stored line kind.
+      const matchingLines = b.key === "expenses"
+        ? lines.filter((l) => l.kind === "expense" && categoryKey(l.category) === r.key)
+        : categoryLines;
+      const matchingLoans = b.key === "expenses" && r.key === "finansiering"
+        ? loans.filter((l) => loanYearTotal(l, year) !== 0) : [];
+      const leaves: MonthTableRow[] = [
+        ...matchingLines.map((l) => ({ key: `line:${l.id}`, label: l.label, values: MONTHS.map((_, m) => lineMonthly(l, m)) })),
+        ...matchingLoans.map((l) => ({ key: `loan:${l.id}`, label: l.name, values: MONTHS.map((_, m) => loanMonthly(l, year, m)) })),
+      ];
+      if (!r.children?.length) return { ...r, children: leaves };
+      return { ...r, children: r.children.map((c) => ({ ...c, children: leaves.filter((leaf) => {
+        const subId = lineMap.get(leaf.key)?.subcategory_id ?? loanMap.get(leaf.key)?.subcategory_id;
+        const validSub = subcategories.find((s) => s.id === subId && s.category_key === r.key);
+        return validSub ? validSub.id === c.key : c.key === "__none__";
+      }) })) };
+    }) };
+  });
+
+  return <>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-sm font-medium text-muted-foreground">Budget {year} · Beløb i kr.</h2>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => setCreating("income")}><Plus className="h-4 w-4" /> Ny indtægt</Button>
+        <Button size="sm" variant="outline" onClick={() => setCreating("expense")}><Plus className="h-4 w-4" /> Ny udgift</Button>
+        <Button size="sm" variant="outline" onClick={() => setCreatingLoan(true)}><Plus className="h-4 w-4" /> Nyt lån</Button>
+        <Button size="sm" variant="ghost" onClick={onSettings}>Budgetindstillinger</Button>
+      </div>
+    </div>
+    <MissingLinesBanner year={year} />
+    <MonthTable ariaLabel={`Budgettal ${year}`} firstColumn="Kategori / post" blocks={editableBlocks}
+      renderLabel={(r) => {
+        const line = lineMap.get(r.key);
+        const loan = loanMap.get(r.key);
+        if (!line && !loan) return null;
+        return <div className="flex items-center gap-1 min-w-56">
+          <span className="flex-1 text-foreground">{r.label}</span>
+          <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Ret ${r.label}`}
+            onClick={() => line ? setEditing(line) : setEditingLoan(loan ?? null)}><Pencil className="h-3.5 w-3.5" /></Button>
+          {line && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Slet ${r.label}`}
+            onClick={() => setRemoving(line)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+        </div>;
+      }}
+      renderValue={(r, month) => {
+        const line = lineMap.get(r.key);
+        if (!line) return null;
+        const months = MONTHS.map((_, m) => lineMonthly(line, m));
+        const total = months.reduce((s, v) => s + v, 0);
+        return <EditableNumber ariaLabel={`${r.label} · ${month === null ? "I alt" : MONTHS[month]}`} value={month === null ? total : months[month] ?? 0}
+          onCommit={(value) => {
+            if (month === null) {
+              if (!line.monthly_override) { updateMut.mutate({ id: line.id, annual_amount: value }); return; }
+              const active = months.map((v, i) => v !== 0 ? i : -1).filter((i) => i >= 0);
+              const next = total !== 0 ? scaleRounded(months, value / total, value) : distribute(value, active.length ? active : MONTHS.map((_, i) => i));
+              updateMut.mutate({ id: line.id, annual_amount: value, monthly_override: next });
+            } else {
+              const next = [...months]; next[month] = value;
+              updateMut.mutate({ id: line.id, monthly_override: next, annual_amount: next.reduce((s, v) => s + v, 0) });
+            }
+          }} />;
+      }} />
+    <p className="text-xs text-muted-foreground">Fold kategorier og underkategorier ud for at se posterne. Klik på et beløb for at rette; Enter eller klik udenfor gemmer. Blyanten retter navn, kategori og fordeling. Lån rettes med blyanten, så betalingsplanen bevares.</p>
+    {editing && <LineDialog key={editing.id} open onOpenChange={(open) => !open && setEditing(null)} title="Ret budgetpost" initial={editing}
+      kind={editing.kind} subcategories={subcategories} onSubmit={(v) => updateMut.mutate({ id: editing.id, ...v })} />}
+    {creating && <>
+      <LineDialog key={creating} open onOpenChange={(open) => !open && setCreating(null)} title={creating === "income" ? "Ny indtægt" : "Ny udgift"}
+        initial={null} defaultCategory={creating === "income" ? "forpagtning" : "vedligehold"} kind={creating} subcategories={subcategories}
+        onSubmit={(v) => createMut.mutate({ ...v, kind: creating, scenario_id: scenarioId, sort_order: lines.length, include_future: includeFuture })} />
+    </>}
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <Switch id="budget-include-future" checked={includeFuture} onCheckedChange={setIncludeFuture} />
+      <Label htmlFor="budget-include-future">Nye poster medtages også i senere budgetår</Label>
+    </div>
+    {(editingLoan || creatingLoan) && <LoanDialog key={editingLoan?.id ?? "new-loan"} open onOpenChange={(open) => { if (!open) { setEditingLoan(null); setCreatingLoan(false); } }}
+      title={editingLoan ? "Ret lån" : "Nyt lån"} year={year} initial={editingLoan} subcategories={subcategories}
+      onSubmit={(v) => editingLoan ? loanMut.mutate({ id: editingLoan.id, ...v }) : newLoanMut.mutate({ ...v, scenario_id: scenarioId,
+        sort_order: loans.length, principal: 0, interest_rate: 0, term_months: 0, loan_type: "standing", start_date: `${year}-${year === 2026 ? "11" : "01"}-01`, notes: null })} />}
+    <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
+      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Slet budgetpost?</AlertDialogTitle>
+        <AlertDialogDescription>Vil du slette {removing?.label} fra dette budgetår?</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel>Fortryd</AlertDialogCancel>
+          <Button variant="destructive" disabled={deleteMut.isPending} onClick={() => removing && deleteMut.mutate(removing.id)}>Ja, slet posten</Button>
+        </AlertDialogFooter></AlertDialogContent>
+    </AlertDialog>
+  </>;
 }
 
 function ScenarioHeader({

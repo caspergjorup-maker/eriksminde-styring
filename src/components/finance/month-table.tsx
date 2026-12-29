@@ -66,6 +66,8 @@ export function MonthTable({
   signedExtra,
   actualThrough = 0,
   openMonth = -1,
+  renderLabel,
+  renderValue,
 }: {
   ariaLabel: string;
   firstColumn: string;
@@ -77,6 +79,9 @@ export function MonthTable({
   actualThrough?: number;
   /** Indeks på den måned, der endnu ikke er lukket; den markeres i overskriften. */
   openMonth?: number;
+  /** Budget can edit individual posts without changing the shared overview layout. */
+  renderLabel?: (row: MonthTableRow) => React.ReactNode;
+  renderValue?: (row: MonthTableRow, month: number | null) => React.ReactNode;
 }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
@@ -98,20 +103,46 @@ export function MonthTable({
           scope="row"
           className={`sticky left-0 z-10 ${bg} px-3 py-2 text-left font-[inherit] ${pad}`}
         >
-          {opts.head ?? r.label}
+          {opts.head ?? renderLabel?.(r) ?? r.label}
         </th>
         {MONTHS.map((_, m) => (
-          <Cell key={m} value={r.values[m]} signed={r.signed || r.result} className={shade(m)} />
+          renderValue?.(r, m) != null ? (
+            <td key={m} className={`px-1 py-1 text-right whitespace-nowrap ${shade(m)}`}>{renderValue(r, m)}</td>
+          ) : <Cell key={m} value={r.values[m]} signed={r.signed || r.result} className={shade(m)} />
         ))}
         {r.noTotal ? (
           <td className="px-3 py-2" />
         ) : (
-          <Cell value={sum(r.values)} signed={r.signed || r.result} className="font-semibold bg-muted/30" />
+          renderValue?.(r, null) != null ? (
+            <td className="px-1 py-1 text-right font-semibold bg-muted/30">{renderValue(r, null)}</td>
+          ) : <Cell value={sum(r.values)} signed={r.signed || r.result} className="font-semibold bg-muted/30" />
         )}
         {extraHeads.map((_, i) => (
           <Cell key={i} value={r.extra?.[i]} signed={i === signedExtra} />
         ))}
       </tr>
+    );
+  };
+
+  const renderTree = (r: MonthTableRow, rowKey: string, depth = 0): React.ReactNode => {
+    const hasChildren = Boolean(r.children?.length);
+    const rowOpen = Boolean(openRows[rowKey]);
+    return (
+      <Fragment key={rowKey}>
+        {renderRow(r, {
+          indent: depth === 0 ? "category" : "sub",
+          rowKey,
+          ...(hasChildren ? { head: (
+            <button type="button" aria-expanded={rowOpen}
+              onClick={() => setOpenRows((o) => ({ ...o, [rowKey]: !rowOpen }))}
+              className="flex items-center gap-1.5 text-left hover:text-foreground">
+              {rowOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+              <span>{r.label}</span>
+            </button>
+          ) } : {}),
+        })}
+        {rowOpen && r.children?.map((c) => renderTree(c, `${rowKey}:${c.key}`, depth + 1))}
+      </Fragment>
     );
   };
 
@@ -173,41 +204,7 @@ export function MonthTable({
                   ),
                 })}
                 {open &&
-                  b.rows.map((r) => {
-                    const rowKey = `${b.key}:${r.key}`;
-                    const hasChildren = Boolean(r.children?.length);
-                    const rowOpen = Boolean(openRows[rowKey]);
-                    return (
-                      <Fragment key={rowKey}>
-                        {renderRow(r, {
-                          indent: "category",
-                          rowKey,
-                          ...(hasChildren
-                            ? {
-                                head: (
-                                  <button
-                                    type="button"
-                                    aria-expanded={rowOpen}
-                                    onClick={() => setOpenRows((o) => ({ ...o, [rowKey]: !rowOpen }))}
-                                    className="flex items-center gap-1.5 text-left hover:text-foreground"
-                                  >
-                                    {rowOpen ? (
-                                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                    ) : (
-                                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                    )}
-                                    <span>{r.label}</span>
-                                  </button>
-                                ),
-                              }
-                            : {}),
-                        })}
-                        {hasChildren &&
-                          rowOpen &&
-                          r.children?.map((c) => renderRow(c, { indent: "sub", rowKey: `${rowKey}:${c.key}` }))}
-                      </Fragment>
-                    );
-                  })}
+                  b.rows.map((r) => renderTree(r, `${b.key}:${r.key}`))}
                 {open && b.rows.length === 0 && (
                   <tr>
                     <td colSpan={14 + extraHeads.length} className="px-3 py-2 pl-9 text-muted-foreground">

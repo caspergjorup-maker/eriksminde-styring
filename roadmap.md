@@ -116,3 +116,8 @@
 - [x] Saldo og kontoudtog bruger rækkefølgen; usikre gamle posteringer giver ikke et gættet beløb
 - [x] Genskab kendt rækkefølge fra oprindelig bankfil
 - [x] Test import, genimport, saldo og visning i appen; 111 tests og browserkontrol bestået
+
+# Direkte budgetredigering
+
+- [x] Normal budgetoversigt med foldbare poster, direkte beløbsredigering og oprettelse
+- [x] Afprøv gemning, genindlæsning, kategorier og lån; kontrollér typecheck

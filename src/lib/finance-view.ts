@@ -285,19 +285,26 @@ export type DifferenceRow = {
   children?: DifferenceRow[];
 };
 
-/** Difference: faktisk mod budget måned for måned, kun for de måneder kontoudtogene dækker helt. Positiv er bedre end budgettet. */
+/**
+ * Difference: faktisk mod budget måned for måned. Positiv er bedre end budgettet.
+ * De måneder, kontoudtoget dækker helt, er lukkede. Indeværende måned vises også, selvom den
+ * ikke er lukket: der er kun de poster, der allerede er i kontoudtoget, mod hele månedens budget.
+ */
 export function difference(
   year: number,
   lines: BudgetLine[],
   loans: BudgetLoan[],
   txs: FinanceTx[],
   subcategories: readonly FinanceSubcategory[] = [],
+  now: Date = new Date(),
 ) {
-  const through = actualThrough(year, txs);
-  const a = actualRows(year, txs, subcategories);
-  const toDate = (xs: readonly number[]) => sum(xs.slice(0, through));
+  const closed = actualThrough(year, txs);
+  const currentMonth = year === now.getUTCFullYear() ? now.getUTCMonth() : -1;
+  const shown = (m: number) => m < closed || m === currentMonth;
+  const shownThrough = Math.max(closed, currentMonth + 1);
+  const toDate = (xs: readonly number[]) => sum(xs.filter((_, m) => shown(m)));
   const diffValues = (av: readonly number[], bv: readonly number[], better: 1 | -1) =>
-    MONTHS.map((_, m) => (m < through ? better * ((av[m] ?? 0) - (bv[m] ?? 0)) : null));
+    MONTHS.map((_, m) => (shown(m) ? better * ((av[m] ?? 0) - (bv[m] ?? 0)) : null));
   const rows = (actual: MonthRow[], budget: MonthRow[], better: 1 | -1): DifferenceRow[] =>
     compareRows(actual, budget, better, subcategories).map(({ key, label, children: compKids }) => {
       const ar = actual.find((r) => r.key === key);
@@ -326,15 +333,21 @@ export function difference(
       };
       return children ? { ...row, children } : row;
     });
+  const a = actualRows(year, txs, subcategories);
   const income = rows(a.income, budgetRows(year, lines, loans, subcategories).income, 1);
   const expenses = rows(a.expenses, budgetExpenseRows(year, lines, loans, subcategories), -1);
   const inc = sumRows(income);
   const exp = sumRows(expenses);
   return {
-    through,
+    /** Antal lukkede måneder fra januar. */
+    through: closed,
+    /** Antal måneder der vises, inkl. en eventuel indeværende måned. */
+    shownThrough,
+    /** Indeks på indeværende måned, eller -1 når året ikke er indeværende. */
+    currentMonth,
     income,
     expenses,
-    result: MONTHS.map((_, m) => (m < through ? (inc[m] ?? 0) + (exp[m] ?? 0) : null)),
+    result: MONTHS.map((_, m) => (shown(m) ? (inc[m] ?? 0) + (exp[m] ?? 0) : null)),
     actualResult: sum(income.map((r) => r.actual)) - sum(expenses.map((r) => r.actual)),
     budgetResult: sum(income.map((r) => r.budget)) - sum(expenses.map((r) => r.budget)),
   };

@@ -119,6 +119,39 @@ describe("difference", () => {
     expect(sum(d.result)).toBeCloseTo(4600);
     expect(d.result[2]).toBeNull();
   });
+
+  it("viser indeværende måned, selvom den ikke er lukket", () => {
+    const now = new Date("2027-03-15T12:00:00Z");
+    const d = difference(2027, [line("income", "jagtleje", 12000), line("expense", "andet", 2400)], [loan], txs, [], now);
+    // Januar og februar er lukket (der er en post i marts), marts er indeværende og vises alligevel.
+    expect(d.through).toBe(2);
+    expect(d.currentMonth).toBe(2);
+    expect(d.shownThrough).toBe(3);
+    // Marts: ingen jagtleje ind mod 1000 i budget.
+    expect(d.income[0]?.values[2]).toBeCloseTo(-1000);
+    // Andet: 100 ud mod 200 i budget er bedre.
+    expect(d.expenses.find((r) => r.key === "andet")?.values[2]).toBeCloseTo(100);
+    expect(d.result[2]).toBeCloseTo(100);
+    expect(d.result[3]).toBeNull();
+    // Det indeværende måned taler med i totalerne: faktisk 5000 ind og 900 ud mod budget 3000 ind og 3600 ud.
+    expect(d.actualResult).toBe(4100);
+    expect(d.budgetResult).toBeCloseTo(-600);
+    expect(sum(d.result)).toBeCloseTo(4700);
+  });
+
+  it("lader være med at vise en indeværende måned i et andet år, og tæller en allerede lukket måned kun én gang", () => {
+    const lines = [line("income", "jagtleje", 12000), line("expense", "andet", 2400)];
+    const future = difference(2027, lines, [loan], txs, [], new Date("2028-06-15T12:00:00Z"));
+    expect(future.currentMonth).toBe(-1);
+    expect(future.shownThrough).toBe(2);
+    expect(future.result[2]).toBeNull();
+    expect(future.actualResult).toBe(4200);
+    // Februar er indeværende, men allerede lukket: den vises ikke én gang mere.
+    const closed = difference(2027, lines, [loan], txs, [], new Date("2027-02-15T12:00:00Z"));
+    expect(closed.currentMonth).toBe(1);
+    expect(closed.shownThrough).toBe(2);
+    expect(closed.result[2]).toBeNull();
+  });
 });
 
 describe("likviditet", () => {

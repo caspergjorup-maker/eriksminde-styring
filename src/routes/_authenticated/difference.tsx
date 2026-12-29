@@ -28,7 +28,8 @@ function Page() {
   const year = d.year;
   const diff = difference(year ?? 0, d.budget?.lines ?? [], d.budget?.loans ?? [], d.txs, d.subcategories);
   const total = sum(diff.result);
-  const lastMonth = diff.through > 0 ? MONTHS[diff.through - 1] : undefined;
+  const lastMonth = diff.shownThrough > 0 ? MONTHS[diff.shownThrough - 1] : undefined;
+  const openMonth = diff.currentMonth >= diff.through ? diff.currentMonth : -1;
 
   const rows = (list: DifferenceRow[]): import("@/components/finance/month-table").MonthTableRow[] =>
     list.map((r) => ({
@@ -78,7 +79,12 @@ function Page() {
               {
                 label: "Opgjort til og med",
                 value: lastMonth ? `${lastMonth} ${year}` : "—",
-                hint: lastMonth ? "Følger de indlæste kontoudtog" : "Ingen hele måneder med kontoudtog endnu",
+                hint:
+                  openMonth >= 0
+                    ? `${MONTHS[openMonth]} er ikke lukket endnu — foreløbige tal`
+                    : lastMonth
+                      ? "Følger de indlæste kontoudtog"
+                      : "Ingen hele måneder med kontoudtog endnu",
               },
             ]}
           />
@@ -88,12 +94,14 @@ function Page() {
             firstColumn="Kategori"
             blocks={blocks}
             extraHeads={["Faktisk", "Budget"]}
-            actualThrough={diff.through}
+            actualThrough={diff.shownThrough}
+            openMonth={openMonth}
           />
           <p className="text-xs text-muted-foreground">
             Grøn er bedre end budgettet (flere indtægter eller færre udgifter), rød er dårligere. Faktisk og Budget er
-            summen for de opgjorte måneder. En måned tæller med, når der er indlæst kontoudtog, som rækker ud over
-            månedens sidste dag. Kategorier sættes på{" "}
+            summen for de viste måneder. En måned er lukket, når der er indlæst kontoudtog, som rækker ud over
+            månedens sidste dag. Den indeværende måned vises også, men kun med de poster, der allerede er i
+            kontoudtoget, mod hele månedens budget. Kategorier sættes på{" "}
             <Link to="/kontoudtog" className="underline">
               Kontoudtog
             </Link>

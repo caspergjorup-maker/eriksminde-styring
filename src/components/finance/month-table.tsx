@@ -65,6 +65,7 @@ export function MonthTable({
   extraHeads = [],
   signedExtra,
   actualThrough = 0,
+  openMonth = -1,
 }: {
   ariaLabel: string;
   firstColumn: string;
@@ -74,6 +75,8 @@ export function MonthTable({
   signedExtra?: number;
   /** Antal måneder fra januar, der er faktiske tal; de får en svag baggrund. */
   actualThrough?: number;
+  /** Indeks på den måned, der endnu ikke er lukket; den markeres i overskriften. */
+  openMonth?: number;
 }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
@@ -121,7 +124,12 @@ export function MonthTable({
               {firstColumn}
             </th>
             {MONTHS.map((m, i) => (
-              <th key={m} scope="col" className={`px-3 py-2 text-right ${shade(i)}`}>
+              <th
+                key={m}
+                scope="col"
+                title={i === openMonth ? "Måneden er ikke lukket endnu" : undefined}
+                className={`px-3 py-2 text-right ${shade(i)} ${i === openMonth ? "italic underline decoration-dotted underline-offset-4" : ""}`}
+              >
                 {m}
               </th>
             ))}

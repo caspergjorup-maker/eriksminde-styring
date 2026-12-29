@@ -24,6 +24,7 @@
 
 ## Budget via MCP
 - MCP budget tools validate line splits with `splitMismatch` and carry new lines forward with `carryOverride` (both in `budget-math.ts`), so Claude's writes follow the same rules as the Budget page; budgets, lines and loans are never deleted from MCP.
+- MCP `finance_overview` builds its figures with `financeReport` (`src/lib/finance-report.ts`), which only calls `finance-view.ts`, and loads rows page by page (`pageAll`), so Claude and the finance pages never disagree and no row cap drops older postings.
 
 ## Budget years
 - New budget lines carry into all later budget years by default, and a later year offers to import lines missing from the previous year (matched by kind + label); one-off monthly splits keep their month, others are spread evenly, so partial ownership years don't zero out full years.

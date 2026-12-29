@@ -12,7 +12,7 @@
   "mcp": {
     "server": {
       "name": "eriksminde-farm-hub",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "title": "Eriksminde Farm Hub"
     },
     "tools": [
@@ -747,9 +747,52 @@
         "outputSchema": null
       },
       {
+        "name": "finance_overview",
+        "title": "Økonomioverblik",
+        "description": "Hent årets økonomital præcis som appens sider viser dem: budget (pr. kategori og måned, låneydelser under finansiering-laan), faktisk (kategoriserede bankposteringer mod årets budget, kapitalposter for sig), difference (faktisk mod budget for lukkede måneder plus indeværende, positiv = bedre end budget), prognose (faktiske tal for lukkede måneder, budget for resten) og likviditet (løbende saldo fra det gemte startbeløb, alle budgetår). Indeholder også seneste saldo fra kontoudtoget og antal ukategoriserede posteringer, som ikke tæller med i tallene. Udgifter er positive tal. Enkelte posteringer læses med read_farm_data på bank_transactions.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "year": {
+              "description": "Budgetår; standard er indeværende år, ellers det første budgetår.",
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 3000
+            },
+            "views": {
+              "description": "Hvilke oversigter der returneres; standard er alle fem.",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "budget",
+                  "faktisk",
+                  "difference",
+                  "prognose",
+                  "likviditet"
+                ]
+              }
+            },
+            "include_subcategories": {
+              "description": "Tag underkategorier med under hver kategori; standard er sand.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
         "name": "read_farm_data",
         "title": "Læs gårdens data",
-        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), finance_subcategories (Underkategorier i økonomien; category_key peger på hovedkategorien, archived=true betyder skjult), forest_parcels (Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart), forest_activities (Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen), firewood_stacks (Brændestabler; volume_rm er rummeter, status toerrer, klar eller opbrugt, building_id er bygningen stablen står ved).",
+        "description": "Læs og filtrer rækker fra Eriksmindes tabeller. Understøtter lighedsfiltre, valg af kolonner, sortering, datointerval og tekstsøgning. Tabeller: contracts (Alle aftaler: kind land, building, hunting eller other; annual_amount er årsbeløb, contact_id er aftalepart), fields (Marker (areal, afgrøde, forpagtningsareal)), parcels (Matrikler), field_parcels (Kobling mellem marker og matrikler), buildings (Bygninger og udlejningspotentiale), building_units (Bygningsenheder), straw_inventory (Halmlager), straw_movements (Halmsalg og -bevægelser), tasks (Opgaver), maintenance_tasks (Vedligehold), machines (Maskiner), contacts (Kunder og leverandører), invoices (Fakturakladder), budget_scenarios (Budgetter pr. år), budget_lines (Budgetlinjer (indtægter/udgifter, månedsfordeling)), budget_loans (Lån i budgettet), bank_transactions (Kontoudtogets bankposteringer; amount er negativt for udgifter, balance er saldo efter posteringen, kind er income, expense, capital eller tom (ukategoriseret)), finance_subcategories (Underkategorier i økonomien; category_key peger på hovedkategorien, archived=true betyder skjult), forest_parcels (Skovparceller; field_id kobler parcellen til en mark med use_type skov, tree_species er hovedtræart), forest_activities (Skovaktiviteter (hugst m.m.); parcel_id peger på skovparcellen), firewood_stacks (Brændestabler; volume_rm er rummeter, status toerrer, klar eller opbrugt, building_id er bygningen stablen står ved).",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -778,6 +821,7 @@
                 "budget_scenarios",
                 "budget_lines",
                 "budget_loans",
+                "bank_transactions",
                 "finance_subcategories",
                 "forest_parcels",
                 "forest_activities",
@@ -890,6 +934,7 @@
                 "budget_scenarios",
                 "budget_lines",
                 "budget_loans",
+                "bank_transactions",
                 "finance_subcategories",
                 "forest_parcels",
                 "forest_activities",
